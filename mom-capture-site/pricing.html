@@ -1,0 +1,549 @@
+<!doctype html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>* { touch-action: manipulation; } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }</style>
+  <title>JB Pricing</title>
+  <style>
+    :root {
+      --forest: #173d32; --forest-2: #245a49; --mint: #e5f0ea; --paper: #fffdf8; --canvas: #f3f0e8;
+      --ink: #17201d; --muted: #64706b; --line: #d9ddd7; --amber: #e8ad43; --danger: #9b3b31;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink);
+      font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+    .app { max-width: 620px; margin: 0 auto; padding: 12px 14px 40px; }
+    .mode-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px;
+      border: 1px solid rgba(23,61,50,.12); border-radius: 14px; background: var(--paper); position: sticky; top: 0; z-index: 5; }
+    .mode-nav a { min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+      color: #53615c; font-size: 13px; font-weight: 750; text-align: center; text-decoration: none; line-height: 1.1; }
+    .mode-nav a.active { background: var(--forest); color: #fff; }
+    h1 { font-family: Georgia, serif; font-size: 34px; margin: 22px 0 4px; letter-spacing: -.03em; }
+    .lede { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+    .bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 10px 0; flex-wrap: wrap; }
+    .count { font-weight: 800; color: var(--forest); }
+    button { font: inherit; cursor: pointer; }
+    .small { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; color: var(--forest); }
+    label.toggle { font-size: 14px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+    .card { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--paper);
+      border-radius: 14px; padding: 12px 14px; margin: 8px 0; color: inherit; }
+    .card .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 700; }
+    .card .name { font-weight: 750; margin: 3px 0; }
+    .card .meta { font-size: 13px; color: var(--muted); }
+    .price-tag { color: var(--forest); font-weight: 800; }
+    .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+    .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-top: 10px; }
+    .photo { width: 100%; min-height: 180px; border-radius: 12px; background: var(--mint); display: flex; align-items: center;
+      justify-content: center; color: var(--muted); overflow: hidden; }
+    .photo img { width: 100%; display: block; }
+    .photo-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .photo-nav button { flex: none; min-width: 64px; min-height: 48px; font-size: 22px; padding: 4px 12px; }
+    .photo-nav span { font-weight: 750; color: var(--muted); font-size: 14px; text-align: center; }
+    .cond-notes { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fff4d6; border: 1px solid #e8c766;
+      color: #5c4300; font-size: 15px; }
+    .cond-notes b { color: #3d2c00; }
+    .facts { font-size: 14px; color: var(--muted); margin: 10px 0; }
+    .facts b { color: var(--ink); }
+    .box-cost { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px;
+      padding: 10px 12px; border-radius: 12px; background: var(--mint); font-size: 14px; color: var(--forest); }
+    .box-cost button { flex: none; min-height: 44px; padding: 8px 14px; }
+    #titleMode { width: 100%; min-height: 48px; font: inherit; font-weight: 700; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 12px; background: #fff; color: var(--ink); margin-bottom: 8px; }
+    .title-row { display: flex; gap: 8px; }
+    .title-row textarea { flex: 1; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+      resize: vertical; min-height: 64px; }
+    .title-row button { flex: none; min-height: 44px; }
+    .title-count { font-size: 13px; color: var(--muted); text-align: right; margin-top: 4px; }
+    .title-count.over { color: var(--danger); font-weight: 700; }
+    #pricingNotesInput { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
+      background: #fff; resize: vertical; min-height: 76px; }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .field-label { font-size: 14px; font-weight: 750; margin: 12px 0 5px; }
+    input[type=text] { width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    #priceInput { font-size: 26px; font-weight: 800; text-align: center; }
+    .research { display: block; margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--mint); color: var(--forest);
+      font-weight: 750; text-align: center; text-decoration: none; }
+    .save { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--amber);
+      font-size: 19px; font-weight: 800; color: #2b2210; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    .row button { flex: 1; }
+    .save:disabled { opacity: .45; }
+    .save-hint { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f8e6e3; color: var(--danger);
+      font-size: 14px; font-weight: 700; text-align: center; }
+    .status { min-height: 22px; margin-top: 10px; text-align: center; font-size: 14px; color: var(--muted); }
+    .status.error { color: var(--danger); font-weight: 700; }
+    .status.ok { color: var(--forest); font-weight: 700; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <nav class="mode-nav" aria-label="App modes">
+      <a id="navCapture" href="?mode=capture">Fast capture</a>
+      <a id="navPricing" class="active" href="?mode=price" aria-current="page">Pricing</a>
+    </nav>
+
+    <section id="listView">
+      <h1>Pricing</h1>
+      <p class="lede">Items captured without a price wait here, oldest first. Open one, find a comparable sold listing, choose Listing Title and paste its title (or choose No Title Comps), type its price, tap + to add the packaging, save. The next one opens by itself.</p>
+      <div class="bar">
+        <span class="count" id="countText">Loading…</span>
+        <button class="small" id="refreshButton" type="button">Refresh</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="showPriced"> Show priced items too (to change a price)</label>
+      <div id="list"></div>
+    </section>
+
+    <section id="itemView" hidden>
+      <div class="bar">
+        <button class="small" id="backButton" type="button">← Back to list</button>
+        <span class="count" id="itemId"></span>
+      </div>
+      <div class="panel">
+        <div class="photo" id="photo">Loading photo…</div>
+        <div class="photo-nav" id="photoNav" hidden>
+          <button class="small" id="prevPhoto" type="button" aria-label="Previous photo">‹</button>
+          <span id="photoCounter"></span>
+          <button class="small" id="nextPhoto" type="button" aria-label="Next photo">›</button>
+        </div>
+        <div class="cond-notes" id="condNotes" hidden></div>
+        <div class="facts" id="facts"></div>
+        <div class="field-label"><label for="nameInput">Search words (from Fast Capture)</label></div>
+        <input id="nameInput" type="text" maxlength="180" autocomplete="off">
+        <a class="research" id="soldLink" href="#" target="_blank" rel="noopener">Search eBay sold listings for these words ↗</a>
+        <a class="research" id="historyLink" href="#" target="_blank" rel="noopener">Full sales history (Terapeak, 3 years) ↗</a>
+        <div class="field-label"><label for="titleMode">Title (needed to save a price)</label></div>
+        <select id="titleMode">
+          <option value="" disabled>Choose…</option>
+          <option value="none">No Title Comps</option>
+          <option value="title">Listing Title</option>
+        </select>
+        <div class="title-row" id="titleRow" hidden>
+          <textarea id="titleInput" rows="2" maxlength="200" autocomplete="off" placeholder="Paste the sold listing's title"></textarea>
+          <button class="small" id="pasteButton" type="button">Paste</button>
+        </div>
+        <div class="title-count" id="titleCount"></div>
+        <div class="field-label"><label for="priceInput">Asking price ($)</label></div>
+        <input id="priceInput" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="49.99">
+        <div class="box-cost" id="boxCost" hidden>
+          <span id="boxCostText"></span>
+          <button class="small" id="addBoxButton" type="button"></button>
+        </div>
+        <div class="field-label"><label for="pricingNotesInput">Pricing notes: what you noticed</label></div>
+        <textarea id="pricingNotesInput" rows="3" maxlength="1000" autocomplete="off"
+          placeholder="Wear in the photos, missing parts, what similar ones sold for…"></textarea>
+        <div class="hint">Saved with the price, and kept when you skip or go back. They go in the sheet's Pricing notes column.</div>
+        <div class="save-hint" id="saveHint" hidden></div>
+        <button class="save" id="saveButton" type="button">Save price &amp; next</button>
+        <div class="row">
+          <button class="small" id="skipButton" type="button">Skip for now</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+    </section>
+
+    <p class="empty" style="font-size:12px">Pricing · Build 2026.12.08.1</p>
+  </div>
+
+  <script src="shim.js"></script>
+  <script>
+    var items = [];
+    var current = null;
+    var skipped = {};
+    var saving = false; // 2.4.7: a save is on its way to the server
+    var refreshTimer = null;
+
+    function el(id) { return document.getElementById(id); }
+    function run() { return google.script.run; }
+    function money(n) { return '$' + Number(n).toFixed(2); }
+    function errorText(error) { return String(error && error.message ? error.message : error || 'Something went wrong.'); }
+
+    function setStatus(text, kind) {
+      el('status').textContent = text || '';
+      el('status').className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function loadList(openNext) {
+      el('countText').textContent = 'Loading…';
+      run().withSuccessHandler(function(result) {
+        items = result.items || [];
+        el('countText').textContent = result.waiting + ' waiting for a price · ' + result.priced + ' priced';
+        renderList();
+        if (openNext) openNextWaiting();
+      }).withFailureHandler(function(error) {
+        el('countText').textContent = 'Could not load: ' + errorText(error);
+      }).listPricingQueueV2({ includePriced: el('showPriced').checked });
+    }
+
+    function renderList() {
+      var list = el('list');
+      list.innerHTML = '';
+      if (!items.length) {
+        var empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = 'Nothing waiting for a price. New captures show up here (tap Refresh).';
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(function(item) {
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card';
+        var top = document.createElement('div');
+        top.className = 'top';
+        var id = document.createElement('span');
+        id.textContent = item.id + (item.boxId ? ' · ' + item.boxId : '');
+        var price = document.createElement('span');
+        price.className = item.askingPrice ? 'price-tag' : '';
+        price.textContent = item.askingPrice ? money(item.askingPrice) : 'No price';
+        top.appendChild(id);
+        top.appendChild(price);
+        var name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = item.name || 'Unnamed item';
+        var meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = [item.condition, item.created].filter(Boolean).join(' · ');
+        card.appendChild(top);
+        card.appendChild(name);
+        card.appendChild(meta);
+        card.onclick = function() { openItem(item); };
+        list.appendChild(card);
+      });
+    }
+
+    function soldUrl(name) {
+      return 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(name || '') + '&LH_Sold=1&LH_Complete=1';
+    }
+
+    // 2.4.9: eBay Research (Terapeak) for the same words, Sold tab, longest range eBay offers (3 years).
+    // Needs the phone's browser signed in to the seller account.
+    function historyUrl(name) {
+      return 'https://www.ebay.com/sh/research?marketplace=EBAY-US&keywords=' + encodeURIComponent(name || '') +
+        '&dayRange=1095&tabName=SOLD';
+    }
+
+    function setResearchLinks(name) {
+      el('soldLink').href = soldUrl(name);
+      el('historyLink').href = historyUrl(name);
+    }
+
+    function openItem(item) {
+      current = item;
+      el('listView').hidden = true;
+      el('itemView').hidden = false;
+      el('itemId').textContent = item.id;
+      el('nameInput').value = item.name || '';
+      el('priceInput').value = item.askingPrice ? String(item.askingPrice) : '';
+      el('titleInput').value = item.listingTitle || '';
+      el('pricingNotesInput').value = item.pricingNotes || '';
+      keptTitle = '';
+      setTitleMode(titleModeFor(item.listingTitle));
+      setResearchLinks(item.name);
+      var facts = [
+        ['Condition', item.condition],
+        ['Box ID', item.boxId],
+        ['Shipping', item.shipBox ? (/^Mailer/.test(item.shipBox) ? item.shipBox.replace(/^Mailer/, 'Bubble mailer') : item.shipBox + ' box') + (item.eBayWeight ? ', ' + item.eBayWeight : '') : ''],
+        ['Photos', item.photoCount ? String(item.photoCount) : ''],
+        ['Captured', item.created]
+      ];
+      var box = el('facts');
+      box.innerHTML = '';
+      facts.forEach(function(fact) {
+        if (!fact[1]) return;
+        var line = document.createElement('div');
+        var label = document.createElement('b');
+        label.textContent = fact[0] + ': ';
+        line.appendChild(label);
+        line.appendChild(document.createTextNode(fact[1]));
+        box.appendChild(line);
+      });
+      showBoxCost(item);
+      setStatus('', '');
+      showNotes(item);
+      photoTotal = Math.max(1, Number(item.photoCount) || 1);
+      photoCache = {};
+      showPhoto(1);
+      window.scrollTo(0, 0);
+    }
+
+    // 2.4.4: condition notes (wear, damage) get their own highlighted line, because they matter for the price.
+    function showNotes(item) {
+      var box = el('condNotes');
+      box.innerHTML = '';
+      box.hidden = !item.notes;
+      if (!item.notes) return;
+      var label = document.createElement('b');
+      label.textContent = 'Condition notes: ';
+      box.appendChild(label);
+      box.appendChild(document.createTextNode(item.notes));
+    }
+
+    // 2.4.4: every photo of the item, one at a time (‹ › or swipe), with the next one fetched ahead.
+    var photoTotal = 1, photoIndex = 1, photoCache = {};
+    function loadPhoto(itemId, n, done) {
+      var key = itemId + '#' + n;
+      var entry = photoCache[key];
+      if (entry && entry.state === 'done') { if (done) done(entry.url); return; }
+      if (entry) { if (done) entry.waiting.push(done); return; }
+      entry = photoCache[key] = { state: 'loading', url: '', waiting: done ? [done] : [] };
+      var finish = function(url) {
+        if (photoCache[key] !== entry) return;
+        entry.state = 'done';
+        entry.url = url || '';
+        entry.waiting.forEach(function(fn) { fn(entry.url); });
+        entry.waiting = [];
+      };
+      run().withSuccessHandler(finish).withFailureHandler(function() {
+        if (photoCache[key] === entry) delete photoCache[key]; // let a later tap try again
+        var fns = entry.waiting; entry.waiting = [];
+        fns.forEach(function(fn) { fn(null); });
+      }).getPricingPhotoV2(itemId, n);
+    }
+    function showPhoto(n) {
+      if (!current) return;
+      photoIndex = Math.min(Math.max(1, n), photoTotal);
+      var wantedId = current.id, wantedN = photoIndex;
+      el('photoNav').hidden = photoTotal < 2;
+      el('photoCounter').textContent = 'Photo ' + photoIndex + ' of ' + photoTotal + (photoIndex === 1 ? ' (main)' : '');
+      el('prevPhoto').disabled = photoIndex <= 1;
+      el('nextPhoto').disabled = photoIndex >= photoTotal;
+      el('photo').textContent = 'Loading photo ' + photoIndex + '…';
+      loadPhoto(wantedId, wantedN, function(url) {
+        if (!current || current.id !== wantedId || photoIndex !== wantedN) return;
+        el('photo').innerHTML = '';
+        if (url === null) { el('photo').textContent = 'Photo could not be loaded. Tap › then ‹ to try again.'; return; }
+        if (!url) { el('photo').textContent = 'No photo ' + wantedN; return; }
+        var img = document.createElement('img');
+        img.alt = (current.name || current.id) + ', photo ' + wantedN;
+        img.src = url;
+        el('photo').appendChild(img);
+      });
+      if (wantedN < photoTotal) loadPhoto(wantedId, wantedN + 1); // fetch the next one ahead
+    }
+    (function() {
+      var startX = null, startY = null;
+      el('photo').addEventListener('touchstart', function(e) {
+        if (e.touches.length !== 1) { startX = null; return; }
+        startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+      }, { passive: true });
+      el('photo').addEventListener('touchend', function(e) {
+        if (startX === null || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+        startX = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) showPhoto(photoIndex + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    })();
+
+    // 2.4.3: the box (or mailer) and tape cost for this item, and a button that adds it to the price.
+    function showBoxCost(item) {
+      var p = item.packaging;
+      el('boxCost').hidden = !p;
+      if (!p) return;
+      var parts = p.mailer ? ['mailer ' + money(p.boxCost)]
+        : (p.boxKnown ? ['box ' + money(p.boxCost)] : ['box price unknown (Other)']).concat(['tape ' + money(p.tape)]);
+      el('boxCostText').textContent = 'Packaging: ' + parts.join(' + ') + '. Add about ' + money(p.add) + ' to the price you found.';
+      el('addBoxButton').textContent = '+ ' + money(p.add);
+      el('addBoxButton').disabled = false;
+    }
+
+    // eBay titles are at most 80 characters.
+    function updateTitleCount() {
+      var text = el('titleRow').hidden ? '' : el('titleInput').value.replace(/\s+/g, ' ').trim();
+      el('titleCount').textContent = text ? text.length + ' / 80' + (text.length > 80 ? ' · too long for eBay: shorten it' : '') : '';
+      el('titleCount').className = 'title-count' + (text.length > 80 ? ' over' : '');
+      updateSaveState();
+    }
+
+    // 2.4.8: the title is a choice. "No Title Comps" (no comparable sold listing to copy) saves that text as the
+    // Listing title; the listing is then titled from the search words. "Listing Title" shows the box and Paste.
+    var NO_TITLE_COMPS = 'No Title Comps';
+    function titleModeFor(title) {
+      var t = String(title || '').replace(/\s+/g, ' ').trim();
+      if (!t) return '';
+      return /^no (title )?comps?$/i.test(t) ? 'none' : 'title';
+    }
+    var keptTitle = ''; // a pasted title, kept if he switches to No Title Comps and back
+    function setTitleMode(mode) {
+      var now = el('titleInput').value;
+      el('titleMode').value = mode;
+      if (mode === 'none') {
+        if (titleModeFor(now) === 'title') keptTitle = now;
+        el('titleInput').value = NO_TITLE_COMPS;
+      } else if (titleModeFor(now) === 'none') el('titleInput').value = mode === 'title' ? keptTitle : '';
+      el('titleRow').hidden = mode !== 'title';
+      updateTitleCount();
+    }
+
+    // 2.4.7: a price can only be saved with a title (the server refuses it too). '' = OK to save.
+    // A blank price (clearing it) never needs a title.
+    function saveProblem(priceText, titleText) {
+      if (!String(priceText || '').replace(/[$,\s]/g, '')) return '';
+      if (String(titleText || '').replace(/\s+/g, ' ').trim()) return '';
+      return 'Choose the title first: "No Title Comps", or "Listing Title" and paste the proven title.';
+    }
+    function updateSaveState() {
+      var problem = current ? saveProblem(el('priceInput').value, el('titleInput').value) : '';
+      el('saveButton').disabled = saving || !!problem;
+      el('saveHint').textContent = problem;
+      el('saveHint').hidden = !problem;
+      if (!problem && /^Choose the title first/.test(el('status').textContent)) setStatus('', '');
+    }
+
+    function pasteTitle() {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        el('titleInput').focus();
+        setStatus('Long-press the title box and choose Paste.', '');
+        return;
+      }
+      navigator.clipboard.readText().then(function(text) {
+        el('titleInput').value = String(text || '').replace(/\s+/g, ' ').trim();
+        updateTitleCount();
+        setStatus('', '');
+      }).catch(function() {
+        el('titleInput').focus();
+        setStatus('Long-press the title box and choose Paste.', '');
+      });
+    }
+
+    function addBoxCost() {
+      if (!current || !current.packaging) return;
+      var text = el('priceInput').value.replace(/[$,\s]/g, '');
+      if (!(/^\d+(\.\d{1,2})?$|^\.\d{1,2}$/.test(text) && Number(text) > 0)) {
+        setStatus('Type the price you found first, then tap + to add the packaging.', 'error');
+        return;
+      }
+      el('priceInput').value = (Math.round((Number(text) + current.packaging.add) * 100) / 100).toFixed(2);
+      el('addBoxButton').disabled = true;
+      el('addBoxButton').textContent = 'Added';
+      setStatus('', '');
+    }
+
+    // 2.4.5: Skip and Back keep the price as it is but save notes and title if they were changed (in the background).
+    function skip() {
+      if (!current) return;
+      skipped[current.id] = true;
+      var keep = keepNotes();
+      openNextWaiting();
+      keep();
+    }
+    function keepNotes() {
+      var item = current;
+      var notes = el('pricingNotesInput').value, title = el('titleInput').value;
+      var changed = notes.trim() !== String(item.pricingNotes || '').trim() ||
+        title.replace(/\s+/g, ' ').trim() !== String(item.listingTitle || '').trim();
+      return function() { if (changed) saveNotes(item, notes, title); };
+    }
+    function saveNotes(item, notes, title) {
+      setStatus('Saving notes for ' + item.id + '…', '');
+      run().withSuccessHandler(function(result) {
+        item.pricingNotes = result.pricingNotes || '';
+        item.listingTitle = result.listingTitle || '';
+        setStatus('Notes saved for ' + item.id + '.', 'ok');
+      }).withFailureHandler(function(error) {
+        var message = 'Notes for ' + item.id + ' were not saved: ' + errorText(error) + ' Open it again to retry.';
+        if (el('itemView').hidden) alert(message); else setStatus(message, 'error');
+      }).savePricingV2({ inventoryId: item.id, name: '', listingTitle: title, pricingNotes: notes });
+    }
+
+    function openNextWaiting() {
+      var next = items.filter(function(item) { return !item.askingPrice && !skipped[item.id]; })[0];
+      if (next) openItem(next); else showList();
+    }
+
+    function showList() {
+      current = null;
+      el('itemView').hidden = true;
+      el('listView').hidden = false;
+      renderList();
+    }
+
+    function save() {
+      if (!current || saving) return;
+      var text = el('priceInput').value.replace(/[$,\s]/g, '');
+      if (text && !(/^\d+(\.\d{1,2})?$|^\.\d{1,2}$/.test(text) && Number(text) > 0)) {
+        setStatus('Type a dollar amount, like 45 or 45.99.', 'error');
+        return;
+      }
+      var problem = saveProblem(text, el('titleInput').value);
+      if (problem) {
+        setStatus(problem, 'error');
+        el(el('titleMode').value === 'title' ? 'titleInput' : 'titleMode').focus();
+        return;
+      }
+      saving = true;
+      updateSaveState();
+      setStatus('Saving…', '');
+      var item = current;
+      run().withSuccessHandler(function(result) {
+        saving = false;
+        updateSaveState();
+        item.askingPrice = result.askingPrice;
+        if (result.name) item.name = result.name;
+        item.listingTitle = result.listingTitle || '';
+        item.pricingNotes = result.pricingNotes || '';
+        // Saved with no price (e.g. notes only): don't reopen the same item, move on to the next one.
+        if (!result.askingPrice) skipped[item.id] = true;
+        setStatus(item.id + ' saved' + (result.askingPrice ? ' at ' + money(result.askingPrice) : ' with no price') + '.', 'ok');
+        loadList(true);
+      }).withFailureHandler(function(error) {
+        saving = false;
+        updateSaveState();
+        setStatus(errorText(error), 'error');
+      }).savePricingV2({ inventoryId: item.id, askingPrice: text, name: el('nameInput').value, listingTitle: el('titleInput').value,
+        pricingNotes: el('pricingNotesInput').value });
+    }
+
+    el('saveButton').onclick = save;
+    el('addBoxButton').onclick = addBoxCost;
+    el('pasteButton').onclick = pasteTitle;
+    el('titleMode').onchange = function() {
+      setTitleMode(el('titleMode').value);
+      if (el('titleMode').value === 'title' && !el('titleInput').value) setStatus('Copy the sold listing\'s title, then tap Paste.', '');
+    };
+    el('titleInput').oninput = updateTitleCount;
+    el('priceInput').oninput = function() { if (current) showBoxCost(current); updateSaveState(); };
+    el('priceInput').onkeydown = function(event) { if (event.key === 'Enter') save(); };
+    el('nameInput').oninput = function() { setResearchLinks(el('nameInput').value); };
+    el('skipButton').onclick = skip;
+    el('prevPhoto').onclick = function() { showPhoto(photoIndex - 1); };
+    el('nextPhoto').onclick = function() { showPhoto(photoIndex + 1); };
+    el('backButton').onclick = function() {
+      var keep = current ? keepNotes() : function() {};
+      showList();
+      keep();
+      loadList(false);
+    };
+    el('refreshButton').onclick = function() { loadList(false); };
+    el('showPriced').onchange = function() { loadList(false); };
+
+    // New captures from the other phone show up without tapping Refresh (only while the list is showing).
+    refreshTimer = setInterval(function() { if (!current) loadList(false); }, 60000);
+
+    // 2.5.1: opened from the phone app (...?mode=price&from=app). There the capture screen is the app
+    // itself, so hide this page's link to the Google capture page (it has the older one-photo camera).
+    var navBase = '';
+    var fromApp = false;
+    function setNavigation() {
+      el('navCapture').hidden = fromApp;
+      if (!navBase) return;
+      el('navCapture').href = navBase + '?mode=capture';
+      el('navPricing').href = navBase + '?mode=price' + (fromApp ? '&from=app' : '');
+    }
+    run().withSuccessHandler(function(url) {
+      navBase = String(url || '').replace(/[?#].*$/, '');
+      setNavigation();
+    }).getAppUrlV2();
+    if (window.google && google.script && google.script.url && google.script.url.getLocation) {
+      google.script.url.getLocation(function(where) {
+        fromApp = !!(where && where.parameter && where.parameter.from === 'app');
+        setNavigation();
+      });
+    }
+    loadList(false);
+  </script>
+  <script src="pricing-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1838 @@
+<!doctype html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>* { touch-action: manipulation; } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }</style>
+  <meta name="theme-color" content="#173d32">
+  <title>Fast Capture</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="JB Capture">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    :root {
+      --forest: #173d32;
+      --forest-2: #245a49;
+      --mint: #e5f0ea;
+      --paper: #fffdf8;
+      --canvas: #f3f0e8;
+      --ink: #17201d;
+      --muted: #64706b;
+      --line: #d9ddd7;
+      --amber: #e8ad43;
+      --danger: #9b3b31;
+      --shadow: 0 10px 30px rgba(23, 61, 50, .09);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { background: var(--canvas); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    a { color: inherit; }
+
+    .app {
+      width: 100%;
+      max-width: 620px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .mode-nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 5px;
+      border: 1px solid rgba(23, 61, 50, .12);
+      border-radius: 14px;
+      background: rgba(255, 253, 248, .94);
+      box-shadow: 0 4px 18px rgba(23, 61, 50, .08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .mode-link {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      color: #53615c;
+      font-size: 13px;
+      font-weight: 750;
+      line-height: 1.1;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .mode-link.active {
+      background: var(--forest);
+      color: #fff;
+    }
+
+    header { padding: 24px 3px 15px; }
+
+    .eyebrow {
+      margin: 0 0 5px;
+      color: var(--forest-2);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(31px, 9vw, 42px);
+      font-weight: 650;
+      letter-spacing: -.035em;
+      line-height: 1;
+    }
+
+    .lede {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .success-card {
+      display: none;
+      margin: 1px 0 15px;
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--forest);
+      color: #fff;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .success-card.show { display: block; }
+    /* 2.3.2 background-save counter. */
+    .outbox { display: block; width: 100%; margin: 8px 0 14px; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid #d9d3c3; background: #fffdf7; color: #5b5440; font: inherit; font-size: 14px;
+      font-weight: 700; text-align: center; }
+    .outbox[hidden] { display: none; }
+    .outbox.busy { border-color: #e0b04f; background: #fff6df; }
+    .outbox.done { border-color: #9cc3a9; background: #eef7f0; color: #1f5a37; }
+    .outbox.problem { border-color: #d98b7a; background: #fdeeea; color: #8a2f1c; }
+    .outbox small { display: block; font-weight: 500; margin-top: 2px; }
+
+    .success-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .13em;
+      opacity: .75;
+      text-transform: uppercase;
+    }
+
+    .success-id {
+      margin: 3px 0 1px;
+      font-size: clamp(39px, 12vw, 56px);
+      font-weight: 850;
+      letter-spacing: -.04em;
+      line-height: 1.05;
+    }
+
+    .success-note { font-size: 14px; opacity: .82; }
+
+    .card {
+      margin-bottom: 13px;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -.015em;
+    }
+
+    .section-hint {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    label, legend {
+      color: #42504b;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .field { margin-top: 13px; }
+    .field:first-child { margin-top: 0; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .optional {
+      color: #89928e;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      min-height: 49px;
+      border: 1px solid #cfd5d1;
+      border-radius: 11px;
+      outline: 0;
+      background: #fff;
+      color: var(--ink);
+      padding: 12px 13px;
+      font-size: 16px;
+    }
+
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--forest-2);
+      box-shadow: 0 0 0 3px rgba(36, 90, 73, .12);
+    }
+
+    .sticky-grid { display: grid; gap: 10px; }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 15px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .session-copy {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .session-state {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #42504b;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .session-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #a9b0ad;
+    }
+
+    .session-dot.active {
+      background: #2f9569;
+      box-shadow: 0 0 0 4px rgba(47, 149, 105, .12);
+    }
+
+    .session-button {
+      min-width: 108px;
+      min-height: 43px;
+      flex: 0 0 auto;
+      border: 1px solid var(--forest);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--forest);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .session-button.stop {
+      border-color: #b9903e;
+      color: #715315;
+    }
+
+    .session-button:disabled { cursor: wait; opacity: .55; }
+
+    fieldset {
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend { margin-bottom: 8px; }
+
+    .photo-control {
+      position: relative;
+      min-height: 178px;
+      overflow: hidden;
+      border: 2px dashed #9fb5ab;
+      border-radius: 15px;
+      background: var(--mint);
+    }
+
+    .photo-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      opacity: .01;
+    }
+
+    .photo-prompt {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: pointer;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .camera-mark {
+      width: 54px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 9px;
+      border-radius: 50%;
+      background: var(--forest);
+      color: #fff;
+      font-size: 25px;
+      line-height: 1;
+    }
+
+    .photo-title {
+      color: var(--forest);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .photo-help {
+      margin-top: 3px;
+      color: #687770;
+      font-size: 12px;
+    }
+
+    .photo-preview {
+      width: 100%;
+      height: 245px;
+      display: none;
+      object-fit: contain;
+      background: #202521;
+    }
+
+    .photo-control.has-photo { border-style: solid; background: #202521; }
+    .photo-control.has-photo .photo-preview { display: block; }
+
+    .photo-control.has-photo .photo-prompt {
+      inset: auto 9px 9px auto;
+      width: auto;
+      min-height: 42px;
+      display: block;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(23, 32, 29, .87);
+      color: #fff;
+    }
+
+    .photo-control.has-photo .camera-mark,
+    .photo-control.has-photo .photo-help { display: none; }
+
+    .photo-control.has-photo .photo-title {
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice {
+      position: relative;
+      min-height: 49px;
+    }
+
+    .choice input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: .01;
+    }
+
+    .choice label {
+      width: 100%;
+      min-height: 49px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 7px;
+      border: 1px solid #cfd5d1;
+      border-radius: 10px;
+      background: #fff;
+      color: #46534e;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1.15;
+      text-align: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .choice input:checked + label {
+      border-color: var(--forest);
+      background: var(--forest);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(23, 61, 50, .18);
+    }
+
+    .choice input:focus + label {
+      box-shadow: 0 0 0 3px rgba(36, 90, 73, .14);
+    }
+
+    .condition-grid .choice:last-child { grid-column: 1 / -1; }
+
+    /* Five short tier labels fit on one row even on a narrow phone. */
+    .priority-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .priority-grid .choice label { padding: 9px 1px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .choice input:disabled + label { cursor: default; opacity: .45; }
+    .choice input:disabled:checked + label { opacity: 1; }
+
+    .box-card { border: 2px solid var(--forest); }
+    .box-card label { font-size: 15px; }
+    .box-input {
+      font-size: 24px !important;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .field-warning {
+      min-height: 0;
+      margin-top: 6px;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .field-warning:empty { display: none; }
+
+    .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .price-grid .wide { grid-column: 1 / -1; }
+    .dims-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .session-card { margin-top: 14px; }
+    .session-card summary { cursor: pointer; list-style: none; }
+    .session-card summary::-webkit-details-marker { display: none; }
+    .session-card[open] summary { margin-bottom: 10px; }
+    .notes-required { color: var(--danger); font-weight: 700; }
+    .dims-grid input { text-align: center; }
+    legend .optional { margin-left: 6px; }
+
+    .save-button {
+      width: 100%;
+      min-height: 58px;
+      margin-top: 3px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--amber);
+      color: #2d2413;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 850;
+      box-shadow: 0 7px 18px rgba(151, 100, 15, .2);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .save-button:disabled { cursor: wait; opacity: .62; box-shadow: none; }
+
+    .status {
+      min-height: 22px;
+      margin: 11px 4px 0;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .status.error { color: var(--danger); font-weight: 700; }
+    .status.ok { color: var(--forest-2); font-weight: 700; }
+
+    /* 2.4.0: several photos per item. */
+    .photo-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .photo-button { position: relative; min-height: 64px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; border: 2px dashed #9fb5ab; border-radius: 13px; background: var(--mint);
+      color: var(--forest); cursor: pointer; font-size: 15px; font-weight: 800; text-align: center;
+      -webkit-tap-highlight-color: transparent; }
+    .photo-button small { color: #687770; font-size: 11px; font-weight: 600; }
+    .photo-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: .01; }
+    .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .thumbs:empty { display: none; }
+    .thumb { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 9px; background: #202521; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .remove { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border: 0; border-radius: 50%;
+      background: rgba(23, 32, 29, .82); color: #fff; font-size: 15px; line-height: 26px; padding: 0; cursor: pointer; }
+    .thumb .main-tag { position: absolute; left: 3px; bottom: 3px; padding: 1px 6px; border-radius: 6px;
+      background: var(--amber); color: #2d2413; font-size: 10px; font-weight: 800; }
+    .photo-count { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
+    .photo-tip { margin-top: 6px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.35; }
+    .weight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .weight-grid input, .money input { text-align: center; }
+    .money { position: relative; }
+    select { width: 100%; min-height: 49px; border: 1px solid #cfd5d1; border-radius: 11px; background: #fff;
+      color: var(--ink); padding: 10px 12px; font: inherit; font-size: 16px; }
+    .ship-estimate { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--mint);
+      color: #24443a; font-size: 13px; line-height: 1.35; }
+    .ship-estimate:empty { display: none; }
+    .ship-estimate .flag { display: block; margin-top: 3px; color: var(--danger); font-weight: 700; }
+
+    .build {
+      margin: 18px 0 0;
+      color: #959d99;
+      font-size: 10px;
+      letter-spacing: .08em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    @media (min-width: 540px) {
+      .app { padding-left: 22px; padding-right: 22px; }
+      .sticky-grid { grid-template-columns: 1fr 1fr; }
+      .sticky-grid .wide { grid-column: 1 / -1; }
+      .condition-grid { grid-template-columns: 1fr 1fr 1fr; }
+      .condition-grid .choice:last-child { grid-column: auto; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .success-card.show { animation: reveal .24s ease-out; }
+      @keyframes reveal {
+        from { opacity: 0; transform: translateY(-7px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <nav class="mode-nav" aria-label="Tracker modes">
+      <a class="mode-link active" href="?mode=capture" aria-current="page">Fast capture</a>
+      <a class="mode-link" id="pricingLink" href="?mode=price">Pricing</a>
+    </nav>
+    <div class="tl-bar"><span id="tlBuild"></span><button type="button" class="tl-gear" id="tlGear" aria-label="Connection settings">⚙</button></div>
+
+    <header>
+      <p class="eyebrow">Inventory intake</p>
+      <h1>Capture and measure.</h1>
+      <p class="lede">Listing photos, name, condition, size, weight and shipping box. The price is added later in the Pricing tab.</p>
+    </header>
+
+
+    <form id="captureForm" novalidate>
+      <section class="card box-card">
+        <div class="field-label"><label for="sourceContainer">Location</label><span class="optional">Required · stays until you change it</span></div>
+        <input id="sourceContainer" class="box-input" type="text" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="e.g. Bin 3">
+        <div class="field-warning" id="boxWarning" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <h2>1. Listing photos</h2>
+          <span class="section-hint">At least 1 · about 8 is ideal</span>
+        </div>
+        <div class="photo-buttons">
+          <button type="button" class="photo-button" id="tlBurst">Camera<small>Take them all, then Use</small></button>
+          <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+          <label class="photo-button" for="photoLibrary">Add from library<small>Pick all at once</small>
+            <input id="photoLibrary" type="file" accept="image/*" multiple></label>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="photo-count" id="photoCount">The first photo is the main eBay photo.</div>
+        <div class="photo-tip">Tap Camera, take every shot, then tap Use. Add from library is for photos already on the phone.
+          If the page reloads, your photos and typing come back.</div>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <h2>2. Describe and measure</h2>
+          <span class="section-hint">All required</span>
+        </div>
+
+        <div class="field">
+          <div class="field-label"><label for="quickLabel">Name</label><span class="optional">Required · the eBay search words</span></div>
+          <input id="quickLabel" type="text" maxlength="180" autocomplete="off" placeholder="e.g. Pyrex Butterprint mixing bowl 403">
+        </div>
+
+        <fieldset class="field">
+          <legend>Condition</legend>
+          <div class="choice-grid condition-grid">
+            <!-- 2.3.2: buttons describe the packaging; CONDITION_CHOICES maps each to the sheet value. -->
+            <div class="choice"><input type="radio" name="condition" id="condSealed" value="sealed"><label for="condSealed">Sealed – box good</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condSealedDamaged" value="sealed-damaged"><label for="condSealedDamaged">Sealed – box damaged</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condOpened" value="opened"><label for="condOpened">Opened – unused</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condUsed" value="used"><label for="condUsed">Used – complete</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condParts" value="parts"><label for="condParts">Used – incomplete / parts</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condUnknown" value="unknown"><label for="condUnknown">Unknown</label></div>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="field-label"><label for="notes">Condition notes</label><span class="optional" id="notesHint">Optional</span></div>
+          <textarea id="notes" maxlength="500" placeholder="Crushed corner, tape cut, missing parts…"></textarea>
+        </div>
+
+        <fieldset class="field">
+          <legend>Measurements <span class="optional">Retail box, longest side first · inches, decimals OK</span></legend>
+          <div class="dims-grid">
+            <div>
+              <div class="field-label"><label for="lengthIn">L (in)</label></div>
+              <input id="lengthIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="12">
+            </div>
+            <div>
+              <div class="field-label"><label for="widthIn">W (in)</label></div>
+              <input id="widthIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="8">
+            </div>
+            <div>
+              <div class="field-label"><label for="heightIn">H (in)</label></div>
+              <input id="heightIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="3.5">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Item weight <span class="optional">Required · the item alone, before packing</span></legend>
+          <div class="weight-grid">
+            <div>
+              <div class="field-label"><label for="weightLbPart">lb</label></div>
+              <input id="weightLbPart" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="2">
+            </div>
+            <div>
+              <div class="field-label"><label for="weightOzPart">oz</label></div>
+              <input id="weightOzPart" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="6">
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="field-label"><label for="shipBox">Shipping box or mailer</label><span class="optional" id="shipBoxHint">Picked from the size · change if needed</span></div>
+          <select id="shipBox"><option value="">Enter L, W and H first…</option></select>
+          <div class="ship-estimate" id="shipEstimate" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <button class="save-button" id="saveButton" type="submit">Save capture</button>
+      <div class="status" id="status" role="status" aria-live="polite">Ready for a photo.</div>
+      <button class="outbox" id="outbox" type="button" hidden></button>
+
+      <details class="card session-card" id="sessionCard">
+        <summary class="section-heading">
+          <h2>Session</h2>
+          <span class="section-hint" id="sessionSummaryHint">Your name · start/end</span>
+        </summary>
+        <div class="field">
+          <div class="field-label"><label for="operator">Your name</label><span class="optional">Required · remembered on this phone</span></div>
+          <input id="operator" type="text" maxlength="80" autocomplete="name" placeholder="Dylan">
+        </div>
+        <div class="session-bar">
+          <div class="session-copy">
+            <div class="session-state"><span class="session-dot" id="sessionDot"></span><span id="sessionState">No active session</span></div>
+            <div id="sessionDetail">Start one when you begin working and end it when you stop: it records your hours.</div>
+          </div>
+          <button class="session-button" id="sessionButton" type="button">Start session</button>
+        </div>
+      </details>
+    </form>
+
+    <div class="build">Fast Capture V2 · Build 2026.12.07.2</div>
+  </main>
+
+  <script src="shim.js"></script>
+  <script>
+    (function() {
+      'use strict';
+
+      var STORAGE_PREFIX = 'jbCapture.fastCaptureV2.';
+      var photos = []; // 2.4.0: prepared data URLs; photos[0] is the main (catalog) photo.
+      var MAX_PHOTOS = 12;
+      var imagePreparing = false;
+      var saving = false;
+      var sessionChanging = false;
+      var pendingSubmissionIdMemory = '';
+      var pendingSessionRequestIdMemory = '';
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function trim(value) {
+        return String(value || '').replace(/^\s+|\s+$/g, '');
+      }
+
+      function safeGet(key) {
+        try {
+          return window.localStorage.getItem(STORAGE_PREFIX + key) || '';
+        } catch (error) {
+          return '';
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(STORAGE_PREFIX + key, String(value || ''));
+        } catch (error) {
+          // Capture still works if private browsing blocks local storage.
+        }
+      }
+
+      function safeRemove(key) {
+        try {
+          window.localStorage.removeItem(STORAGE_PREFIX + key);
+        } catch (error) {
+          // Nothing else is required if local storage is unavailable.
+        }
+      }
+
+      function randomHex(length) {
+        var output = '';
+        var values;
+        var i;
+        if (window.crypto && window.crypto.getRandomValues) {
+          values = new Uint8Array(Math.ceil(length / 2));
+          window.crypto.getRandomValues(values);
+          for (i = 0; i < values.length; i += 1) {
+            output += ('0' + values[i].toString(16)).slice(-2);
+          }
+          return output.slice(0, length);
+        }
+        while (output.length < length) {
+          output += Math.floor(Math.random() * 0x100000000).toString(16);
+        }
+        return output.slice(0, length);
+      }
+
+      function newSubmissionId() {
+        return 'capture-' + new Date().getTime() + '-' + randomHex(20);
+      }
+
+      function getSubmissionId() {
+        var id = safeGet('pendingSubmissionId') || pendingSubmissionIdMemory;
+        if (!id) {
+          id = newSubmissionId();
+          safeSet('pendingSubmissionId', id);
+        }
+        pendingSubmissionIdMemory = id;
+        return id;
+      }
+
+      function getSessionRequestId() {
+        var id = safeGet('pendingSessionRequestId') || pendingSessionRequestIdMemory;
+        if (!id) {
+          id = 'session-' + new Date().getTime() + '-' + randomHex(20);
+          safeSet('pendingSessionRequestId', id);
+        }
+        pendingSessionRequestIdMemory = id;
+        return id;
+      }
+
+      function selectedValue(name) {
+        var choices = document.getElementsByName(name);
+        var i;
+        for (i = 0; i < choices.length; i += 1) {
+          if (choices[i].checked) return choices[i].value;
+        }
+        return '';
+      }
+
+      function clearChoices(name) {
+        var choices = document.getElementsByName(name);
+        var i;
+        for (i = 0; i < choices.length; i += 1) {
+          choices[i].checked = false;
+        }
+      }
+
+      function errorMessage(error) {
+        if (error && error.message) return error.message;
+        if (typeof error === 'string') return error;
+        return 'The capture could not be saved.';
+      }
+
+      function setStatus(message, className) {
+        var status = byId('status');
+        status.textContent = message;
+        status.className = 'status' + (className ? ' ' + className : '');
+      }
+
+      function setSaving(value) {
+        saving = value;
+        byId('saveButton').disabled = value || imagePreparing;
+        byId('saveButton').textContent = value ? 'Saving securely…' : 'Save capture';
+      }
+
+      function saveStickyFields() {
+        safeSet('operator', trim(byId('operator').value));
+        safeSet('sourceContainer', trim(byId('sourceContainer').value));
+      }
+
+      function loadStickyFields() {
+        byId('operator').value = safeGet('operator');
+        byId('sourceContainer').value = safeGet('sourceContainer');
+      }
+
+      function activeSessionId() {
+        return safeGet('activeSessionId');
+      }
+
+      function sessionSummary(result) {
+        var pieces = [];
+        if (!result) return 'Session ended.';
+        if (result.durationText) pieces.push(result.durationText);
+        else if (result.durationMinutes !== undefined && result.durationMinutes !== null) pieces.push(result.durationMinutes + ' min');
+        if (result.itemCount !== undefined && result.itemCount !== null) pieces.push(result.itemCount + (Number(result.itemCount) === 1 ? ' item' : ' items'));
+        return pieces.length ? pieces.join(' · ') : (result.message || 'Session ended.');
+      }
+
+      function updateSessionDisplay(detail) {
+        var active = activeSessionId();
+        var dot = byId('sessionDot');
+        var button = byId('sessionButton');
+        dot.className = 'session-dot' + (active ? ' active' : '');
+        byId('sessionState').textContent = active ? 'Session active' : 'No active session';
+        byId('sessionDetail').textContent = detail || (active ? 'New captures count toward this session.' : 'Optional — capture works without one.');
+        button.textContent = active ? 'End session' : 'Start session';
+        button.className = 'session-button' + (active ? ' stop' : '');
+        button.disabled = sessionChanging;
+      }
+
+      function startSession() {
+        var clientStartedAt = new Date().toISOString();
+        var payload;
+        saveStickyFields();
+        payload = {
+          requestId: getSessionRequestId(),
+          operator: trim(byId('operator').value),
+          sourceArea: '',
+          sourceContainer: trim(byId('sourceContainer').value),
+          clientStartedAt: clientStartedAt
+        };
+        sessionChanging = true;
+        updateSessionDisplay('Starting…');
+        google.script.run
+          .withSuccessHandler(function(result) {
+            var id = result && (result.sessionId || result.id);
+            var closed;
+            sessionChanging = false;
+            if (!id) {
+              updateSessionDisplay('Could not confirm a session ID. Capturing still works.');
+              return;
+            }
+            safeSet('activeSessionId', id);
+            safeSet('activeSessionStartedAt', clientStartedAt);
+            safeRemove('pendingSessionRequestId');
+            pendingSessionRequestIdMemory = '';
+            // 2.4.6: the server ends this person's older Active sessions (closed pages, other phone).
+            closed = result.closedSessions || [];
+            if (closed.length && closed.some(function(s) { return s.sessionId === safeGet('pendingAutoEndSessionId'); })) safeRemove('pendingAutoEndSessionId');
+            updateSessionDisplay('New captures count toward this session.' + (closed.length
+              ? ' Your earlier session' + (closed.length === 1 ? ' that was still open was ended ' + autoEndNote(closed[0]) + '.' : 's that were still open were ended.')
+              : ''));
+          })
+          .withFailureHandler(function(error) {
+            sessionChanging = false;
+            updateSessionDisplay(errorMessage(error) + ' Capturing still works.');
+          })
+          .startSessionV2(payload);
+      }
+
+      function endSession() {
+        var id = activeSessionId();
+        if (!id) return;
+        sessionChanging = true;
+        updateSessionDisplay('Finishing…');
+        google.script.run
+          .withSuccessHandler(function(result) {
+            sessionChanging = false;
+            safeRemove('activeSessionId');
+            safeRemove('activeSessionStartedAt');
+            updateSessionDisplay(sessionSummary(result));
+          })
+          .withFailureHandler(function(error) {
+            sessionChanging = false;
+            updateSessionDisplay(errorMessage(error) + ' Try ending the session again.');
+          })
+          .endSessionV2(id);
+      }
+
+      // ---- 2.4.6: sessions nobody ended -------------------------------------------------------
+      // A closed page used to leave its session Active forever. When the page opens (or comes back
+      // to the screen) and this phone's session has had no save for SESSION_IDLE_MS, the session is
+      // ended on the server at its last captured item. pagehide is not used: iOS doesn't run it reliably.
+      var SESSION_IDLE_MS = 2 * 60 * 60 * 1000;
+      var autoEnding = false;
+
+      function timeValue(value) {
+        var t = value ? new Date(isNaN(Number(value)) ? value : Number(value)).getTime() : NaN;
+        return isNaN(t) ? 0 : t;
+      }
+
+      // Milliseconds since the session's last save on this phone (or its start); -1 if unknown.
+      function sessionIdleMs(now, startedAt, lastCaptureAt) {
+        var last = Math.max(timeValue(startedAt), timeValue(lastCaptureAt));
+        return last ? Math.max(0, now - last) : -1;
+      }
+
+      function shortTime(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+      }
+
+      function autoEndNote(result) {
+        var pieces = [];
+        if (result && result.ended) pieces.push('at ' + shortTime(result.ended));
+        if (result && result.itemCount !== undefined) pieces.push(result.itemCount + (Number(result.itemCount) === 1 ? ' item' : ' items'));
+        return pieces.join(', ');
+      }
+
+      function sendAutoEnd() {
+        var id = safeGet('pendingAutoEndSessionId');
+        if (!id || autoEnding) return;
+        autoEnding = true;
+        google.script.run
+          .withSuccessHandler(function(result) {
+            var detail = autoEndNote(result);
+            autoEnding = false;
+            safeRemove('pendingAutoEndSessionId');
+            if (!activeSessionId()) {
+              updateSessionDisplay('Your last session had no save for 2 hours, so it was ended' + (detail ? ' ' + detail : '') + '. Start a new one when you begin.');
+            }
+          })
+          .withFailureHandler(function() {
+            autoEnding = false; // Kept on the phone; tried again next time the page opens or comes back.
+          })
+          .autoEndSessionV2(id);
+      }
+
+      function checkIdleSession() {
+        var id = activeSessionId();
+        var idle;
+        if (id && !sessionChanging) {
+          if (!safeGet('activeSessionStartedAt')) safeSet('activeSessionStartedAt', new Date().toISOString());
+          idle = sessionIdleMs(new Date().getTime(), safeGet('activeSessionStartedAt'), safeGet('lastCaptureAt'));
+          if (idle >= SESSION_IDLE_MS) {
+            safeSet('pendingAutoEndSessionId', id);
+            safeRemove('activeSessionId');
+            safeRemove('activeSessionStartedAt');
+            updateSessionDisplay('Your last session had no save for 2 hours, so it is being ended at its last item. Start a new one when you begin.');
+            setStatus('Your last session was idle for 2+ hours and was ended. Start a new one in Session when you begin.', '');
+          }
+        }
+        sendAutoEnd();
+      }
+
+      function toggleSession() {
+        if (sessionChanging) return;
+        if (activeSessionId()) endSession();
+        else startSession();
+      }
+
+      var BOX_ID_PATTERN = /./; // JB copy: any location text is fine
+
+      // Box ID: warn (don't block) on anything that isn't MA-###; tidy case when it matches.
+      function checkBoxId(normalize) {
+        var input = byId('sourceContainer');
+        var value = trim(input.value);
+        if (value && BOX_ID_PATTERN.test(value)) {
+          if (normalize && false) {
+            input.value = value.toUpperCase();
+            saveStickyFields();
+          }
+          byId('boxWarning').textContent = '';
+        } else if (value) {
+          byId('boxWarning').textContent = 'Box IDs look like MA-014. You can still save.';
+        } else {
+          byId('boxWarning').textContent = 'Location is required (e.g. Bin 3).';
+        }
+      }
+
+      // Mirrors parseMeasurementV2_ in Code.gs. Returns null for blank, NaN for invalid.
+      function parseMeasurement(text) {
+        var cleaned = String(text || '').replace(/\s/g, '');
+        var number;
+        if (!cleaned) return null;
+        if (!/^\d+(\.\d+)?$|^\.\d+$/.test(cleaned)) return NaN;
+        number = Number(cleaned);
+        if (!isFinite(number) || number <= 0 || number > 999) return NaN;
+        return Math.round((number + Number.EPSILON) * 100) / 100;
+      }
+
+      // Each button -> the value saved in the sheet's Condition column. Both "box damaged" and
+      // "opened" save as New/other (decided 2026-12-05); their note is prefixed so they stay apart.
+      var CONDITION_CHOICES = {
+        'sealed': { condition: 'New/sealed' },
+        'sealed-damaged': { condition: 'New/other', notePrefix: 'Sealed, box damaged: ' },
+        'opened': { condition: 'New/other', notePrefix: 'Opened, unused: ' },
+        'used': { condition: 'Used–complete' },
+        'parts': { condition: 'Damaged/parts' },
+        'unknown': { condition: 'Unknown' }
+      };
+
+      function conditionChoice() {
+        return CONDITION_CHOICES[selectedValue('condition')] || null;
+      }
+
+      // New/other needs a note saying what isn't sealed/new about it (mirrors saveCaptureV2).
+      function updateNotesHint() {
+        var hint = byId('notesHint');
+        var choice = conditionChoice();
+        if (choice && choice.condition === 'New/other') {
+          hint.textContent = 'Required for this condition';
+          hint.className = 'optional notes-required';
+        } else {
+          hint.textContent = 'Optional';
+          hint.className = 'optional';
+        }
+      }
+
+      function clearItemFields() {
+        photos = [];
+        byId('photo').value = '';
+        byId('photoLibrary').value = '';
+        renderThumbs();
+        byId('quickLabel').value = '';
+        byId('notes').value = '';
+        clearChoices('condition');
+        byId('lengthIn').value = '';
+        byId('widthIn').value = '';
+        byId('heightIn').value = '';
+        byId('weightLbPart').value = '';
+        byId('weightOzPart').value = '';
+        boxChosenByHand = false;
+        updateShipping();
+        updateNotesHint();
+        saveDraftNow(); // an empty form removes the kept draft
+      }
+
+      // ---- 2.4.0: photos ---------------------------------------------------------------------
+      function renderThumbs() {
+        var holder = byId('thumbs');
+        var i;
+        holder.innerHTML = '';
+        for (i = 0; i < photos.length; i += 1) {
+          (function(index) {
+            var cell = document.createElement('div');
+            var img = document.createElement('img');
+            var remove = document.createElement('button');
+            cell.className = 'thumb';
+            img.src = photos[index];
+            img.alt = 'Photo ' + (index + 1);
+            remove.type = 'button';
+            remove.className = 'remove';
+            remove.setAttribute('aria-label', 'Remove photo ' + (index + 1));
+            remove.textContent = '×';
+            remove.onclick = function() { photos.splice(index, 1); renderThumbs(); saveDraftSoon(); };
+            cell.appendChild(img);
+            cell.appendChild(remove);
+            if (index === 0) {
+              var tag = document.createElement('span');
+              tag.className = 'main-tag';
+              tag.textContent = 'Main';
+              cell.appendChild(tag);
+            }
+            holder.appendChild(cell);
+          }(i));
+        }
+        byId('photoCount').textContent = photos.length
+          ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + (photos.length >= MAX_PHOTOS ? ' (the most allowed)' : '') + ' · the first is the main eBay photo'
+          : 'The first photo is the main eBay photo.';
+      }
+
+      // ---- 2.4.0: weight, box and shipping estimate --------------------------------------------
+      var DEFAULT_BOXES = [
+        { box: '8x6x6', inside: [8, 6, 6], outside: [8.375, 6.375, 6.625], emptyLb: 0.30, packLb: 0.25 },
+        { box: '10x8x6', inside: [10, 8, 6], outside: [10.375, 8.375, 6.625], emptyLb: 0.38, packLb: 0.25 },
+        { box: '12x8x6', inside: [12, 8, 6], outside: [12.375, 8.375, 6.625], emptyLb: 0.40, packLb: 0.30 },
+        { box: '14x10x6', inside: [14, 10, 6], outside: [14.375, 10.375, 6.625], emptyLb: 0.54, packLb: 0.35 },
+        { box: '14x14x6', inside: [14, 14, 6], outside: [14.375, 14.375, 6.625], emptyLb: 0.80, packLb: 0.40 },
+        { box: '17x14x5', inside: [17, 14, 5], outside: [17.375, 14.375, 5.625], emptyLb: 0.82, packLb: 0.40 },
+        { box: '22x14x4', inside: [22, 14, 4], outside: [22.375, 14.375, 4.625], emptyLb: 0.99, packLb: 0.40 }
+      ];
+      var boxes = DEFAULT_BOXES;
+      var boxChosenByHand = false;
+
+      // ---- shipping math: identical copy in FastCaptureV2.html (tools/logic-test.mjs checks) ----
+      var SHIP_MATH = {
+        padding: 1,
+        thinPadding: 0.5,
+        dimLimit: 1728,
+        dimDivisor: 139,
+        longSideFee: 22,
+        outsideExtra: [0.375, 0.375, 0.625],
+        boardLbPerSqIn: 0.0007,
+        otherPackLb: 0.4,
+        mailerMargin: 0.5
+      };
+
+      function sortedDimsShip(dims) {
+        return dims.map(Number).sort(function (a, b) { return b - a; });
+      }
+
+      function round2Ship(value) {
+        return Math.round((Number(value) + 1e-9) * 100) / 100;
+      }
+
+      function isMailerShip(box) {
+        return !!box && box.type === 'Mailer';
+      }
+
+      // A bubble mailer's inside is flat (L x W) plus the most it can bulge (Inside H). Filling it to a
+      // thickness t uses up about t of both its length and width, so the item needs
+      // L + t + 1/2" and W + t + 1/2" of flat space, and t no more than the bulge.
+      function fitsMailerShip(item, box) {
+        var flat = sortedDimsShip(box.inside.slice(0, 2));
+        var t = item[2];
+        return t <= Number(box.inside[2]) &&
+          item[0] + t + SHIP_MATH.mailerMargin <= flat[0] && item[1] + t + SHIP_MATH.mailerMargin <= flat[1];
+      }
+
+      // Whether the item goes in this box or mailer: for a box, with the padding suggestBoxShip uses.
+      function fitsShip(dims, box) {
+        var item = sortedDimsShip(dims);
+        if (item.length !== 3 || item.some(function (d) { return !(d > 0); })) return false;
+        return isMailerShip(box) ? fitsMailerShip(item, box) : suggestBoxShip(item, [box]) === box.box;
+      }
+
+      // The smallest catalog box that holds the item with 1" of padding on every side; failing that,
+      // with only 1/2" above and below its thinnest side. 'Other' if nothing fits. Bubble mailers are
+      // never suggested (whether one is safe depends on the item): they are only picked by hand.
+      function suggestBoxShip(dims, boxes) {
+        var item = sortedDimsShip(dims);
+        var paddings = [
+          [SHIP_MATH.padding, SHIP_MATH.padding, SHIP_MATH.padding],
+          [SHIP_MATH.padding, SHIP_MATH.padding, SHIP_MATH.thinPadding]
+        ];
+        var p, need, best, bestVolume, i, inside, volume;
+        if (item.length !== 3 || item.some(function (d) { return !(d > 0); })) return '';
+        for (p = 0; p < paddings.length; p += 1) {
+          need = sortedDimsShip(item.map(function (d, index) { return d + 2 * paddings[p][index]; }));
+          best = '';
+          bestVolume = Infinity;
+          for (i = 0; i < boxes.length; i += 1) {
+            if (isMailerShip(boxes[i])) continue;
+            inside = sortedDimsShip(boxes[i].inside);
+            if (need[0] <= inside[0] && need[1] <= inside[1] && need[2] <= inside[2]) {
+              volume = inside[0] * inside[1] * inside[2];
+              if (volume < bestVolume) { best = boxes[i].box; bestVolume = volume; }
+            }
+          }
+          if (best) return best;
+        }
+        return 'Other';
+      }
+
+      // Everything the listing needs from item weight (lb), item L/W/H and the chosen box.
+      // 'Other' (or a box missing from the catalog) is estimated from the item's own size.
+      function packageEstimateShip(itemLb, dims, boxName, boxes) {
+        var box = null, i, inside, outside, emptyLb, packLb, packedLb, billed, volume, oz, lb;
+        var weightText, listingLb, dimLb, flags = [];
+        for (i = 0; i < boxes.length; i += 1) if (boxes[i].box === boxName) box = boxes[i];
+        if (isMailerShip(box)) {
+          // A filled mailer: its flat outside size, as thick as the item plus the empty envelope (Outside H).
+          inside = sortedDimsShip(box.inside);
+          outside = sortedDimsShip([
+            Number(box.outside[0]) || inside[0] + 1,
+            Number(box.outside[1]) || inside[1] + 0.25,
+            sortedDimsShip(dims)[2] + (Number(box.outside[2]) || 0.25)
+          ]);
+          emptyLb = Number(box.emptyLb) || 0;
+          packLb = Number(box.packLb) || 0;
+        } else if (box) {
+          inside = sortedDimsShip(box.inside);
+          outside = box.outside && box.outside.every(function (d) { return Number(d) > 0; })
+            ? sortedDimsShip(box.outside)
+            : inside.map(function (d, index) { return d + SHIP_MATH.outsideExtra[index]; });
+          emptyLb = Number(box.emptyLb) || 0;
+          packLb = Number(box.packLb) || 0;
+        } else {
+          inside = sortedDimsShip(dims).map(function (d) { return d + 2 * SHIP_MATH.padding; });
+          outside = inside.map(function (d, index) { return d + SHIP_MATH.outsideExtra[index]; });
+          emptyLb = round2Ship(SHIP_MATH.boardLbPerSqIn * 2 * (inside[0] * inside[1] + inside[0] * inside[2] + inside[1] * inside[2]));
+          packLb = SHIP_MATH.otherPackLb;
+          flags.push('No standard box: size and weight estimated');
+        }
+        packedLb = round2Ship(Number(itemLb) + emptyLb + packLb);
+        if (packedLb < 1) {
+          oz = Math.ceil(packedLb * 16 - 1e-9);
+          weightText = oz >= 16 ? '1 lb 0 oz' : '0 lb ' + oz + ' oz';
+          listingLb = oz >= 16 ? 1 : oz / 16;
+        } else {
+          lb = Math.ceil(packedLb - 1e-9);
+          weightText = lb + ' lb 0 oz';
+          listingLb = lb;
+        }
+        billed = outside.map(function (d) { return Math.ceil(d - 1e-9); });
+        volume = billed[0] * billed[1] * billed[2];
+        if (volume > SHIP_MATH.dimLimit) {
+          dimLb = Math.ceil(volume / SHIP_MATH.dimDivisor - 1e-9);
+          if (dimLb > listingLb) flags.push('Over 1 cu ft: USPS bills it as ' + dimLb + ' lb');
+        }
+        if (outside[0] > SHIP_MATH.longSideFee) flags.push('+$4.50 USPS fee (longer than 22")');
+        return {
+          packedLb: packedLb,
+          weightText: weightText,
+          packageText: billed.join(' x '),
+          flags: flags.join('; ')
+        };
+      }
+      // ---- end shipping math ----
+
+      function loadBoxCatalog() {
+        var stored = safeGet('boxCatalog');
+        try { if (stored) boxes = JSON.parse(stored); } catch (ignored) { boxes = DEFAULT_BOXES; }
+        fillBoxOptions();
+        if (!window.google || !google.script || !google.script.run) return;
+        google.script.run
+          .withSuccessHandler(function(list) {
+            if (!list || !list.length) return;
+            boxes = list;
+            safeSet('boxCatalog', JSON.stringify(list));
+            fillBoxOptions();
+            updateShipping();
+          })
+          .withFailureHandler(function() { /* Keep the saved or built-in list. */ })
+          .getBoxCatalogV2();
+      }
+
+      function fillBoxOptions() {
+        var select = byId('shipBox');
+        var current = select.value;
+        // Bubble mailers first, then boxes.
+        var mailers = boxes.filter(function(b) { return isMailerShip(b); });
+        var names = mailers.concat(boxes.filter(function(b) { return !isMailerShip(b); }))
+          .map(function(b) { return b.box; }).concat(['Other']);
+        var i, option;
+        select.innerHTML = '';
+        option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Choose a box…';
+        select.appendChild(option);
+        for (i = 0; i < names.length; i += 1) {
+          option = document.createElement('option');
+          option.value = names[i];
+          option.textContent = names[i] === 'Other' ? 'Other (no standard box fits)'
+            : (/^Mailer/.test(names[i]) ? names[i].replace(/^Mailer/, 'Bubble mailer') : names[i] + ' in box');
+          select.appendChild(option);
+        }
+        select.value = names.indexOf(current) !== -1 ? current : '';
+      }
+
+      // lb + oz as typed -> decimal pounds; null if both blank, NaN if invalid.
+      function itemWeightLb() {
+        var lbText = trim(byId('weightLbPart').value);
+        var ozText = trim(byId('weightOzPart').value);
+        var lb = lbText ? Number(lbText) : 0;
+        var oz = ozText ? Number(ozText) : 0;
+        if (!lbText && !ozText) return null;
+        if ((lbText && !/^\d{1,3}$/.test(lbText)) || (ozText && !/^\d{1,2}(\.\d+)?$|^\.\d+$/.test(ozText))) return NaN;
+        if (oz >= 16 || lb + oz / 16 <= 0 || lb > 150) return NaN;
+        return Math.round((lb + oz / 16) * 10000) / 10000;
+      }
+
+      function itemDims() {
+        var dims = [parseMeasurement(byId('lengthIn').value), parseMeasurement(byId('widthIn').value), parseMeasurement(byId('heightIn').value)];
+        return dims.every(function(d) { return d !== null && !isNaN(d); }) ? dims : null;
+      }
+
+      function updateShipping() {
+        var dims = itemDims();
+        var select = byId('shipBox');
+        var weight = itemWeightLb();
+        var estimate, lines, suggestion;
+        if (dims && !boxChosenByHand) {
+          // Sizes marked "In use? = No" on the Boxes tab are never suggested (they can still be picked).
+          suggestion = suggestBoxShip(dims, boxes.filter(function(b) { return b.inUse !== false; }));
+          select.value = suggestion;
+          byId('shipBoxHint').textContent = suggestion === 'Other' ? 'No standard box fits'
+            : 'Box suggested from the size · or pick a mailer';
+        } else if (!dims && !boxChosenByHand) {
+          select.value = '';
+          byId('shipBoxHint').textContent = 'Picked from the size · change if needed';
+        } else if (boxChosenByHand) {
+          // A hand-picked box that is too small for the item plus padding gets a warning.
+          var picked = boxes.filter(function(b) { return b.box === select.value; });
+          byId('shipBoxHint').textContent = dims && picked.length && !fitsShip(dims, picked[0])
+            ? (isMailerShip(picked[0]) ? 'Item looks too big or thick for this mailer' : 'Too small for this item with padding') : 'Chosen by hand';
+        }
+        if (!dims || !select.value || weight === null || isNaN(weight)) {
+          byId('shipEstimate').innerHTML = '';
+          if (dims && select.value && weight === null) byId('shipEstimate').textContent = 'Add the weight to see the eBay shipping numbers.';
+          return;
+        }
+        estimate = packageEstimateShip(weight, dims, select.value, boxes);
+        lines = 'Packed ≈ ' + estimate.packedLb.toFixed(2) + ' lb. For eBay: weight ' + estimate.weightText +
+          ', package ' + estimate.packageText + ' in.';
+        byId('shipEstimate').textContent = lines;
+        if (estimate.flags) {
+          var flag = document.createElement('span');
+          flag.className = 'flag';
+          flag.textContent = estimate.flags;
+          byId('shipEstimate').appendChild(flag);
+        }
+      }
+
+      // ---- 2.3.2: background saving --------------------------------------------------------
+      // Save puts the item in an on-phone queue (IndexedDB, so it survives a reload or a closed
+      // tab) and clears the form at once. The queue uploads one item at a time and retries with
+      // a growing pause. The submission ID makes every retry safe: the server never saves twice.
+      var OUTBOX_DB = 'jbFastCaptureOutbox';
+      var outbox = [];
+      var outboxDb = null;
+      var outboxStoredOnPhone = true;
+      var uploading = false;
+      var uploadFailures = 0;
+      var lastUploadError = '';
+      var lastSavedText = '';
+      var retryTimer = null;
+
+      function openOutbox(done) {
+        var request;
+        try {
+          if (!window.indexedDB) { outboxStoredOnPhone = false; done(); return; }
+          request = indexedDB.open(OUTBOX_DB, 1);
+          request.onupgradeneeded = function() { request.result.createObjectStore('outbox', { keyPath: 'submissionId' }); };
+          request.onsuccess = function() {
+            outboxDb = request.result;
+            readStoredOutbox(done);
+          };
+          request.onerror = function() { outboxStoredOnPhone = false; done(); };
+        } catch (error) {
+          outboxStoredOnPhone = false;
+          done();
+        }
+      }
+
+      function readStoredOutbox(done) {
+        var request;
+        try {
+          request = outboxDb.transaction('outbox', 'readonly').objectStore('outbox').getAll();
+          request.onsuccess = function() {
+            outbox = (request.result || []).sort(function(a, b) { return (a.queuedAt || 0) - (b.queuedAt || 0); });
+            done();
+          };
+          request.onerror = function() { done(); };
+        } catch (error) { done(); }
+      }
+
+      function storeInOutbox(payload) {
+        var transaction;
+        if (!outboxDb) { outboxStoredOnPhone = false; updateOutboxDisplay(); return; }
+        try {
+          transaction = outboxDb.transaction('outbox', 'readwrite');
+          transaction.objectStore('outbox').put(payload);
+          transaction.onerror = function() { outboxStoredOnPhone = false; updateOutboxDisplay(); };
+        } catch (error) { outboxStoredOnPhone = false; updateOutboxDisplay(); }
+      }
+
+      function removeFromOutbox(submissionId) {
+        outbox = outbox.filter(function(item) { return item.submissionId !== submissionId; });
+        if (!outboxDb) return;
+        try { outboxDb.transaction('outbox', 'readwrite').objectStore('outbox').delete(submissionId); } catch (ignored) { /* Gone already. */ }
+      }
+
+      function updateOutboxDisplay() {
+        var box = byId('outbox');
+        var count = outbox.length;
+        var lines;
+        if (!count && !lastSavedText) { box.hidden = true; return; }
+        box.hidden = false;
+        if (!count) {
+          box.className = 'outbox done';
+          box.innerHTML = '✓ All saved<small></small>';
+          box.lastChild.textContent = 'Last: ' + lastSavedText;
+          return;
+        }
+        lines = count + (count === 1 ? ' item' : ' items') + (uploadFailures ? ' waiting to upload' : ' saving…');
+        if (outbox[0] && outbox[0].savedId && itemPhotos(outbox[0]).length > 1) {
+          lines += ' (' + outbox[0].savedId + ': photo ' + Math.min(itemPhotos(outbox[0]).length, (outbox[0].photosDone || 1) + 1) + ' of ' + itemPhotos(outbox[0]).length + ')';
+        }
+        box.className = 'outbox ' + (uploadFailures ? 'problem' : 'busy');
+        box.innerHTML = '<span></span><small></small>';
+        box.firstChild.textContent = (uploadFailures ? '⚠ ' : '⟳ ') + lines;
+        box.lastChild.textContent = uploadFailures
+          ? 'Retrying automatically. Tap to retry now. (' + lastUploadError + ')'
+          : (outboxStoredOnPhone ? 'Kept on this phone until uploaded. Keep capturing.' : 'Keep this page open until this reaches 0.');
+      }
+
+      function scheduleRetry() {
+        var delay = Math.min(60000, 5000 * Math.pow(2, Math.max(0, uploadFailures - 1)));
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function() { retryTimer = null; uploadNext(); }, delay);
+      }
+
+      // The row and main photo go first (saveCaptureV2), then photos 2, 3, … one call each
+      // (addCapturePhotoV2). Progress is stored with the item, so a reload carries on where it was.
+      function itemPhotos(item) {
+        return item.photos && item.photos.length ? item.photos : (item.photoData ? [item.photoData] : []);
+      }
+
+      function uploadFailed(item, error) {
+        uploading = false;
+        uploadFailures += 1;
+        lastUploadError = errorMessage(error);
+        // Move it to the back so one stuck item can't hold up the others.
+        if (outbox.length > 1 && outbox[0] === item) outbox.push(outbox.shift());
+        updateOutboxDisplay();
+        scheduleRetry();
+      }
+
+      function uploadSucceeded() {
+        uploading = false;
+        uploadFailures = 0;
+        lastUploadError = '';
+        updateOutboxDisplay();
+        uploadNext();
+      }
+
+      function uploadNext() {
+        var item, all, request, key;
+        if (uploading || !outbox.length) return;
+        if (!window.google || !google.script || !google.script.run) return;
+        uploading = true;
+        item = outbox[0];
+        all = itemPhotos(item);
+        if (!item.savedId) {
+          request = {};
+          for (key in item) if (Object.prototype.hasOwnProperty.call(item, key) && key !== 'photos') request[key] = item[key];
+          request.photoData = all[0] || '';
+          google.script.run
+            .withSuccessHandler(function(result) {
+              item.savedId = result && (result.id || result.inventoryId) ? (result.id || result.inventoryId) : 'Saved';
+              item.photosDone = 1;
+              storeInOutbox(item);
+              uploadSucceeded();
+            })
+            .withFailureHandler(function(error) { uploadFailed(item, error); })
+            .saveCaptureV2(request);
+          return;
+        }
+        if ((item.photosDone || 1) < all.length) {
+          google.script.run
+            .withSuccessHandler(function() {
+              item.photosDone = (item.photosDone || 1) + 1;
+              storeInOutbox(item);
+              uploadSucceeded();
+            })
+            .withFailureHandler(function(error) { uploadFailed(item, error); })
+            .addCapturePhotoV2({ submissionId: item.submissionId, index: (item.photosDone || 1) + 1, photoData: all[item.photosDone || 1] });
+          return;
+        }
+        removeFromOutbox(item.submissionId);
+        lastSavedText = item.savedId + ' · ' + (item.quickLabel || '') + ' · ' + all.length + (all.length === 1 ? ' photo' : ' photos');
+        uploadSucceeded();
+      }
+
+      function retryNow() {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        uploadNext();
+      }
+
+      function queueCapture(payload) {
+        payload.queuedAt = new Date().getTime();
+        safeSet('lastCaptureAt', String(payload.queuedAt)); // 2.4.6: idle sessions are measured from here.
+        outbox.push(payload);
+        storeInOutbox(payload);
+        safeRemove('pendingSubmissionId');
+        pendingSubmissionIdMemory = '';
+        getSubmissionId();
+        clearItemFields();
+        setStatus('Saved on this phone, uploading in the background. Next item.', 'ok');
+        updateOutboxDisplay();
+        window.scrollTo(0, 0);
+        uploadNext();
+      }
+
+      function buildPayload() {
+        var choice = conditionChoice();
+        var rawNotes = trim(byId('notes').value);
+        var weight = itemWeightLb();
+        return {
+          submissionId: getSubmissionId(),
+          operator: trim(byId('operator').value),
+          sourceArea: '',
+          sourceContainer: trim(byId('sourceContainer').value),
+          sessionId: activeSessionId(),
+          condition: choice ? choice.condition : '',
+          rawNotes: rawNotes,
+          lengthIn: trim(byId('lengthIn').value),
+          widthIn: trim(byId('widthIn').value),
+          heightIn: trim(byId('heightIn').value),
+          weightLb: weight === null || isNaN(weight) ? '' : String(weight),
+          weightProblem: weight !== null && isNaN(weight),
+          shipBox: byId('shipBox').value,
+          quickLabel: trim(byId('quickLabel').value),
+          notes: choice && choice.notePrefix && rawNotes ? choice.notePrefix + rawNotes : rawNotes,
+          photoData: photos[0] || '',
+          photos: photos.slice(),
+          photoCount: photos.length,
+          clientCapturedAt: new Date().toISOString()
+        };
+      }
+
+      // 2.3.1: everything is required. 2.3.2: weight left the page (weighed at packing).
+      // Returns '' or a message; also points at the field to fix. Mirrors saveCaptureV2.
+      function validatePayload(payload) {
+        var problem = findProblem(payload);
+        if (problem && problem.field) {
+          if (problem.field === 'operator') byId('sessionCard').open = true;
+          try { byId(problem.field).focus(); } catch (ignored) { /* Not focusable. */ }
+        }
+        return problem ? problem.message : '';
+      }
+
+      function findProblem(payload) {
+        var dims = [['lengthIn', 'Length'], ['widthIn', 'Width'], ['heightIn', 'Height']];
+        var i;
+        var parsed;
+        if (imagePreparing) return { message: 'The photo is still preparing. Try again in a moment.' };
+        if (!payload.operator) return { field: 'operator', message: 'Add your name (in Session, below Save).' };
+        if (!payload.sourceContainer) return { field: 'sourceContainer', message: 'Add where the item is kept (e.g. Bin 3).' };
+        if (!payload.photoData) return { message: 'Take a photo before saving.' };
+        if (!payload.quickLabel) return { field: 'quickLabel', message: 'Add the item name.' };
+        if (!payload.condition) return { message: 'Choose the item condition.' };
+        if (payload.condition === 'New/other' && !payload.rawNotes) return { field: 'notes', message: 'Add condition notes for New/other: what isn\'t sealed or new about it?' };
+        for (i = 0; i < dims.length; i += 1) {
+          parsed = parseMeasurement(payload[dims[i][0]]);
+          if (parsed === null) return { field: dims[i][0], message: 'Add the ' + dims[i][1].toLowerCase() + ' in inches.' };
+          if (isNaN(parsed)) return { field: dims[i][0], message: dims[i][1] + ' must be a number, like 12 or 12.5.' };
+        }
+        if (payload.weightProblem) return { field: 'weightOzPart', message: 'Weight must be pounds (whole number) and ounces under 16, like 2 lb 6.5 oz.' };
+        if (!payload.weightLb) return { field: 'weightLbPart', message: 'Add the weight (pounds and ounces).' };
+        if (!payload.shipBox) return { field: 'shipBox', message: 'Choose a shipping box.' };
+        return null;
+      }
+
+      function submitCapture(event) {
+        var payload;
+        var validationError;
+        event.preventDefault();
+        if (saving) return;
+
+        checkBoxId(true);
+        saveStickyFields();
+        payload = buildPayload();
+        validationError = validatePayload(payload);
+        if (validationError) {
+          setStatus(validationError, 'error');
+          return;
+        }
+
+        queueCapture(payload);
+      }
+
+      // ---- 2.4.5: the item being entered is kept on the phone -------------------------------
+      // iOS often reloads the page while the photo library or the Camera app is open. Everything
+      // typed and every prepared photo is copied to IndexedDB as it changes, and brought back when
+      // the page opens again. Saving the item (or clearing the form) removes the draft.
+      var DRAFT_DB = 'jbFastCaptureDraft';
+      var draftDb = null;
+      var draftTimer = null;
+      var draftRestoring = false;
+      var DRAFT_TEXT_FIELDS = ['quickLabel', 'notes', 'lengthIn', 'widthIn', 'heightIn', 'weightLbPart', 'weightOzPart'];
+
+      function openDraft(done) {
+        var request;
+        try {
+          if (!window.indexedDB) { done(); return; }
+          request = indexedDB.open(DRAFT_DB, 1);
+          request.onupgradeneeded = function() { request.result.createObjectStore('draft'); };
+          request.onsuccess = function() { draftDb = request.result; done(); };
+          request.onerror = function() { done(); };
+        } catch (ignored) {
+          done();
+        }
+      }
+
+      function currentDraft() {
+        var fields = {};
+        DRAFT_TEXT_FIELDS.forEach(function(id) { fields[id] = byId(id).value; });
+        fields.condition = selectedValue('condition');
+        fields.shipBox = byId('shipBox').value;
+        fields.boxChosenByHand = boxChosenByHand;
+        var empty = !photos.length && !fields.condition && !boxChosenByHand &&
+          DRAFT_TEXT_FIELDS.every(function(id) { return !trim(fields[id]); });
+        return empty ? null : { fields: fields, photos: photos.slice(), savedAt: new Date().getTime() };
+      }
+
+      function saveDraftSoon() {
+        if (draftRestoring) return;
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(saveDraftNow, 300);
+      }
+
+      function saveDraftNow() {
+        var draft, store;
+        clearTimeout(draftTimer);
+        if (!draftDb || draftRestoring) return;
+        try {
+          draft = currentDraft();
+          store = draftDb.transaction('draft', 'readwrite').objectStore('draft');
+          if (draft) store.put(draft, 'current'); else store.delete('current');
+        } catch (ignored) {
+          // The phone is out of space or storage is blocked: the form still works, just without the copy.
+        }
+      }
+
+      function restoreDraft(done) {
+        var request;
+        if (!draftDb) { done(); return; }
+        try {
+          request = draftDb.transaction('draft', 'readonly').objectStore('draft').get('current');
+        } catch (ignored) { done(); return; }
+        request.onerror = function() { done(); };
+        request.onsuccess = function() {
+          var draft = request.result;
+          var f, radios, i;
+          if (!draft || !draft.fields) { done(); return; }
+          draftRestoring = true;
+          f = draft.fields;
+          DRAFT_TEXT_FIELDS.forEach(function(id) { if (f[id] !== undefined) byId(id).value = f[id]; });
+          radios = document.getElementsByName('condition');
+          for (i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === f.condition;
+          photos = (draft.photos || []).slice(0, MAX_PHOTOS);
+          boxChosenByHand = !!f.boxChosenByHand;
+          if (boxChosenByHand) byId('shipBox').value = f.shipBox || '';
+          renderThumbs();
+          updateShipping();
+          updateNotesHint();
+          draftRestoring = false;
+          setStatus('Your unsaved item was kept' + (photos.length ? ' (' + photos.length + (photos.length === 1 ? ' photo' : ' photos') + ')' : '') +
+            '. Carry on where you left off.', 'ok');
+          done();
+        };
+      }
+
+      // Each photo is shrunk to 1600 px on the long side (eBay recommends at least 1600) before
+      // it is kept, so ~8 photos are a few MB. Files are prepared one after another.
+      var photoFiles = [];
+
+      function addPhotoFiles(fileList) {
+        var i;
+        for (i = 0; i < (fileList ? fileList.length : 0); i += 1) photoFiles.push(fileList[i]);
+        prepareNextPhoto();
+      }
+
+      function photoPrepared() {
+        imagePreparing = false;
+        byId('saveButton').disabled = false;
+        prepareNextPhoto();
+      }
+
+      function prepareNextPhoto() {
+        var file, reader;
+        if (imagePreparing) return;
+        if (!photoFiles.length) { renderThumbs(); return; }
+        file = photoFiles.shift();
+        if (photos.length >= MAX_PHOTOS) {
+          photoFiles = [];
+          setStatus('That is the most photos for one item (' + MAX_PHOTOS + ').', 'error');
+          renderThumbs();
+          return;
+        }
+        imagePreparing = true;
+        byId('saveButton').disabled = true;
+        setStatus('Preparing photo ' + (photos.length + 1) + (photoFiles.length ? ' (' + photoFiles.length + ' more after this)' : '') + '…', '');
+        // 2.4.5: open the file through an object URL instead of reading it into a text copy first:
+        // a 12-megapixel photo then needs far less memory, so iOS is less likely to reload the page.
+        var objectUrl = '';
+        var sourceImage = new Image();
+        var finished = function() {
+          if (objectUrl && window.URL && URL.revokeObjectURL) URL.revokeObjectURL(objectUrl);
+          sourceImage.onload = sourceImage.onerror = null;
+          sourceImage.src = '';
+          photoPrepared();
+        };
+        sourceImage.onerror = function() {
+          setStatus('A photo could not be prepared. Please take it again.', 'error');
+          finished();
+        };
+        sourceImage.onload = function() {
+          var longest = Math.max(sourceImage.width, sourceImage.height);
+          var scale = Math.min(1, 1600 / longest);
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(sourceImage.width * scale));
+          canvas.height = Math.max(1, Math.round(sourceImage.height * scale));
+          canvas.getContext('2d').drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+          photos.push(canvas.toDataURL('image/jpeg', 0.82));
+          canvas.width = canvas.height = 0; // frees the canvas memory at once on iOS
+          renderThumbs();
+          saveDraftSoon();
+          setStatus(photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' ready.', 'ok');
+          finished();
+        };
+        if (window.URL && URL.createObjectURL) {
+          objectUrl = URL.createObjectURL(file);
+          sourceImage.src = objectUrl;
+          return;
+        }
+        reader = new FileReader();
+        reader.onerror = function() {
+          setStatus('A photo could not be read. Please take it again.', 'error');
+          finished();
+        };
+        reader.onload = function() { sourceImage.src = reader.result; };
+        reader.readAsDataURL(file);
+      }
+
+      function setNavigation(appUrl) {
+        var base = trim(appUrl).replace(/[?#].*$/, '');
+        if (!base) return;
+        byId('pricingLink').href = base + '?mode=price';
+      }
+
+      function initializeNavigation() {
+        if (!window.google || !google.script || !google.script.run) return;
+        google.script.run
+          .withSuccessHandler(setNavigation)
+          .withFailureHandler(function() {
+            // Relative query links remain available as a safe fallback.
+          })
+          .getAppUrlV2();
+      }
+
+      window.onerror = function(message) {
+        setSaving(false);
+        setStatus('App error: ' + message, 'error');
+      };
+
+      byId('captureForm').onsubmit = submitCapture;
+      byId('photo').onchange = function(event) { addPhotoFiles(event.target.files); event.target.value = ''; };
+      byId('photoLibrary').onchange = function(event) { addPhotoFiles(event.target.files); event.target.value = ''; };
+      ['lengthIn', 'widthIn', 'heightIn', 'weightLbPart', 'weightOzPart'].forEach(function(id) { byId(id).oninput = updateShipping; });
+      byId('shipBox').onchange = function() { boxChosenByHand = !!byId('shipBox').value; updateShipping(); };
+      byId('operator').oninput = saveStickyFields;
+      byId('sourceContainer').oninput = function() {
+        saveStickyFields();
+        checkBoxId(false);
+      };
+      byId('sourceContainer').onblur = function() { checkBoxId(true); };
+      (function() {
+        var conditions = document.getElementsByName('condition');
+        var i;
+        for (i = 0; i < conditions.length; i += 1) conditions[i].onchange = updateNotesHint;
+      }());
+      byId('captureForm').addEventListener('input', saveDraftSoon);
+      byId('captureForm').addEventListener('change', saveDraftSoon);
+      document.addEventListener('visibilitychange', function() { if (document.hidden) saveDraftNow(); });
+      window.addEventListener('pagehide', saveDraftNow);
+      byId('sessionButton').onclick = toggleSession;
+      byId('outbox').onclick = retryNow;
+      window.addEventListener('online', function() { retryNow(); sendAutoEnd(); });
+      document.addEventListener('visibilitychange', function() { if (!document.hidden) { retryNow(); checkIdleSession(); } });
+      window.addEventListener('beforeunload', function(event) {
+        if (!outbox.length) return undefined;
+        event.preventDefault();
+        event.returnValue = 'Some items are still uploading.';
+        return event.returnValue;
+      });
+
+      // PWA: the burst camera hands its shots to the same photo pipeline as Add from library.
+      window.__tlAddPhotoFiles = addPhotoFiles;
+      window.__tlPhotoCount = function() { return photos.length; };
+      loadStickyFields();
+      loadBoxCatalog();
+      renderThumbs();
+      checkBoxId(true);
+      getSubmissionId();
+      updateSessionDisplay('');
+      checkIdleSession();
+      initializeNavigation();
+      openDraft(function() { restoreDraft(function() {}); });
+      openOutbox(function() {
+        updateOutboxDisplay();
+        uploadNext();
+      });
+    }());
+  </script>
+  <!-- Fast Capture app (PWA): burst camera, settings, toast. Added by tools/build-pwa.mjs. -->
+  <div class="tl-cam" id="tlCam" hidden>
+    <div class="tl-view">
+      <video id="tlVideo" playsinline muted autoplay></video>
+      <div class="tl-flash" id="tlFlash"></div>
+      <div class="tl-top"><span class="tl-count" id="tlCount">0 / 12</span></div>
+    </div>
+    <div class="tl-strip" id="tlStrip"></div>
+    <div class="tl-controls">
+      <span></span>
+      <button type="button" class="tl-shutter" id="tlShutter" aria-label="Take photo"></button>
+      <button type="button" class="tl-done" id="tlDone">Close</button>
+    </div>
+  </div>
+  <div class="tl-sheet" id="tlSettings" hidden>
+    <div class="tl-panel" role="dialog" aria-labelledby="tlSettingsTitle">
+      <h2 id="tlSettingsTitle">Connect this phone</h2>
+      <p>Stored on this phone only. Copy the setup link you were sent, then tap Paste setup link.</p>
+      <div class="tl-row tl-row-top">
+        <button type="button" class="tl-primary" id="tlPasteLink">Paste setup link</button>
+        <button type="button" class="tl-secondary" id="tlCopyLink">Copy this phone's link</button>
+      </div>
+      <label for="tlLink">Or paste the setup link here</label>
+      <input id="tlLink" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/mom-capture/#d=…">
+      <details class="tl-manual">
+        <summary>Type the address and key by hand</summary>
+      <label for="tlUrl">App address</label>
+      <input id="tlUrl" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="tlKey">This phone's key</label>
+      <input id="tlKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label for="tlPricing">Pricing page address (optional)</label>
+      <input id="tlPricing" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Same as the app address">
+      </details>
+      <div class="tl-note" id="tlSettingsNote" role="status" aria-live="polite"></div>
+      <div class="tl-row">
+        <button type="button" class="tl-secondary" id="tlSettingsClose">Close</button>
+        <button type="button" class="tl-secondary" id="tlSettingsTest">Test</button>
+        <button type="button" class="tl-primary" id="tlSettingsSave">Save</button>
+      </div>
+    </div>
+  </div>
+  <div class="tl-pricing" id="tlPricingPanel" hidden><iframe id="tlPricingFrame" title="Pricing"></iframe></div>
+  <div class="tl-toast" id="tlToast" role="status" aria-live="polite" hidden></div>
+  <script>window.TL_APP_BUILD = "2026.12.11-b3ebfc3";</script>
+  <script src="app.js"></script>
+</body>
+</html>
