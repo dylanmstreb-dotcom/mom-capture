@@ -100,7 +100,7 @@
     if (!s.url || !s.key) return Promise.reject(new Error('This phone is not connected yet. Tap ⚙ at the top to add the app key.'));
     // A request that never gets an answer (weak signal) must not hold the upload queue for ever:
     // give up after a while and let the queue retry. Retries are safe (submissionId, photo names).
-    var quick = { ping: 1, boxCatalog: 1, pricingQueue: 1, savePricing: 1 };
+    var quick = { ping: 1, boxCatalog: 1, pricingQueue: 1, savePricing: 1, fbQueue: 1, markFbPosted: 1, getFacebookDescription: 1, saveFacebookDescription: 1 };
     var limit = window.__tlTimeoutMs || (quick[action] ? 30000 : 120000);
     var abort = window.AbortController ? new AbortController() : null;
     var timedOut = false;

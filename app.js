@@ -206,45 +206,205 @@
 
   // ---------- Wire up ----------
   $('tlBurst').onclick = openCamera;
-  // ---------- Pricing tab ----------
-  // With server 2.5.2 or newer, Pricing runs inside the app: pricing.html in a frame over the capture
-  // screen. Switching tabs only shows or hides the frame, so both keep their place. With an older
-  // server the Pricing tab opens the Google page in its own view, as before.
-  function serverVersion() {
-    var v = (window.__tlServer && window.__tlServer.version) || '';
-    if (!v) { try { v = localStorage.getItem('jbApp.server') || ''; } catch (e) { v = ''; } }
-    return String(v).split('.').map(function (n) { return parseInt(n, 10) || 0; });
-  }
-  function pricingInApp() {
-    var v = serverVersion(), need = [2, 5, 2];
-    for (var i = 0; i < 3; i++) { if ((v[i] || 0) !== need[i]) return (v[i] || 0) > need[i]; }
-    return true;
-  }
-  function showPricing() {
-    var frame = $('tlPricingFrame');
-    if (!frame.getAttribute('src')) frame.setAttribute('src', 'pricing.html');
-    else {
-      // Coming back to the list: fetch it again, so items captured a moment ago are there.
-      try {
-        var doc = frame.contentDocument, list = doc && doc.getElementById('listView');
-        if (list && !list.hidden) doc.getElementById('refreshButton').click();
-      } catch (e) { /* frame still loading */ }
-    }
-    $('tlPricingPanel').hidden = false;
+  // ---------- Facebook tab (2.5.2-jb2) ----------
+  // Items whose Facebook text Dylan's weekly session has written, oldest first (door action fbQueue).
+  // Each card: the photos (to save to the phone for Facebook), the text, Copy text and Mark posted.
+  var fbLoading = false;
+
+  function fbStatus(text) { $('tlFbStatus').textContent = text || ''; }
+
+  function showFacebook() {
+    $('tlFbPanel').hidden = false;
+    $('tlFbPanel').scrollTop = 0;
     document.documentElement.classList.add('tl-noscroll');
+    loadFacebook();
   }
-  window.tlShowCapture = function () {
-    $('tlPricingPanel').hidden = true;
+  function hideFacebook() {
+    $('tlFbPanel').hidden = true;
     document.documentElement.classList.remove('tl-noscroll');
-  };
-  var pricingLink = $('pricingLink');
-  if (pricingLink) pricingLink.addEventListener('click', function (event) {
-    if (pricingInApp()) { event.preventDefault(); showPricing(); return; }
-    // Older server: the Google page, in its own view, told that it was opened from the app.
-    pricingLink.target = '_blank';
-    pricingLink.rel = 'noopener';
-    if (!/[?&]from=app/.test(pricingLink.href)) pricingLink.href += (pricingLink.href.indexOf('?') >= 0 ? '&' : '?') + 'from=app';
-  }, true);
+  }
+
+  function loadFacebook() {
+    if (fbLoading) return;
+    fbLoading = true;
+    fbStatus('Loading…');
+    window.tlApp.post('fbQueue', {}).then(function (r) {
+      fbLoading = false;
+      renderFacebook((r && r.items) || []);
+    }, function (e) {
+      fbLoading = false;
+      fbStatus(e.message + ' Tap Refresh to try again.');
+    });
+  }
+
+  function money(n) { return n ? '$' + (Math.round(n * 100) % 100 ? Number(n).toFixed(2) : String(Math.round(n))) : ''; }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // Photos are fetched one at a time (photo 1 of every card first), so the list shows quickly.
+  var photoJobs = [], photoBusy = false;
+  function queuePhoto(id, index, done) { photoJobs.push({ id: id, index: index, done: done }); nextPhoto(); }
+  function nextPhoto() {
+    if (photoBusy || !photoJobs.length) return;
+    var job = photoJobs.shift();
+    photoBusy = true;
+    window.tlApp.post('pricingPhoto', { id: job.id, index: job.index }).then(function (url) {
+      photoBusy = false; job.done(url || ''); nextPhoto();
+    }, function () {
+      photoBusy = false; job.done(''); nextPhoto();
+    });
+  }
+
+  function dataUrlToFile(url, name) {
+    var parts = String(url).split(','), bin = atob(parts[1] || ''), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], name, { type: 'image/jpeg' });
+  }
+
+  function copyText(text) {
+    var fallback = function () {
+      var t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.top = '-1000px';
+      document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(t);
+      toast(ok ? 'Copied. Now paste it into Facebook.' : 'Could not copy. Press and hold the text to copy it.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Copied. Now paste it into Facebook.'); }, fallback);
+    } else fallback();
+  }
+
+  function renderFacebook(items) {
+    var list = $('tlFbList');
+    list.innerHTML = '';
+    photoJobs = [];
+    if (!items.length) {
+      fbStatus('');
+      list.appendChild(el('div', 'tl-fb-empty', 'Nothing to post right now. Items you mark for Facebook show up here once their text is written.'));
+      return;
+    }
+    fbStatus(items.length + (items.length === 1 ? ' item' : ' items') + ' to post');
+    items.forEach(function (item) {
+      var card = el('section', 'tl-fb-card');
+      var photo = el('div', 'tl-fb-photo', 'Loading photo…');
+      var count = Math.max(1, Number(item.photoCount) || 1);
+      var photos = [];
+      card.appendChild(photo);
+      card.appendChild(el('h2', 'tl-fb-name', item.title || item.id));
+      if (item.price) card.appendChild(el('div', 'tl-fb-price', money(item.price)));
+      card.appendChild(el('div', 'tl-fb-text', item.text));
+      var copy = el('button', 'tl-fb-big tl-primary', 'Copy text');
+      copy.type = 'button';
+      copy.onclick = function () { copyText(item.text); };
+      var save = el('button', 'tl-fb-big tl-secondary', 'Save ' + (count === 1 ? 'the photo' : 'all ' + count + ' photos') + ' to phone');
+      save.type = 'button';
+      var gallery = el('div', 'tl-fb-gallery');
+      var ready = null; // the photos as files, once all are fetched
+      save.onclick = function () {
+        if (ready && navigator.share) {
+          navigator.share({ files: ready }).catch(function () {});
+          return;
+        }
+        save.disabled = true;
+        save.textContent = 'Getting photos…';
+        var got = 0, urls = [];
+        for (var n = 1; n <= count; n++) {
+          (function (n) {
+            var use = function (url) {
+              urls[n - 1] = url; got += 1;
+              if (got < count) { save.textContent = 'Getting photos… ' + got + ' of ' + count; return; }
+              urls = urls.filter(Boolean);
+              save.disabled = false;
+              var files = urls.map(function (u, i) { return dataUrlToFile(u, item.id + '-' + (i + 1) + '.jpg'); });
+              if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+                // iPhone: a second tap opens the share sheet, where "Save Images" puts them in Photos.
+                ready = files;
+                save.textContent = 'Tap again: Save ' + files.length + (files.length === 1 ? ' photo' : ' photos');
+              } else {
+                save.textContent = 'Photos below: press and hold one, then Save to Photos';
+                gallery.innerHTML = '';
+                urls.forEach(function (u) { var img = el('img'); img.src = u; img.alt = 'Photo'; gallery.appendChild(img); });
+              }
+            };
+            if (n === 1 && photos[0]) use(photos[0]); else queuePhoto(item.id, n, use);
+          }(n));
+        }
+      };
+      var posted = el('button', 'tl-fb-big tl-fb-posted', 'Mark posted');
+      posted.type = 'button';
+      posted.onclick = function () {
+        if (!window.confirm('Did you post "' + (item.title || item.id) + '" on Facebook?')) return;
+        posted.disabled = true;
+        posted.textContent = 'Saving…';
+        window.tlApp.post('markFbPosted', { id: item.id }).then(function () {
+          card.parentNode && card.parentNode.removeChild(card);
+          toast('Marked posted.');
+          var left = $('tlFbList').querySelectorAll('.tl-fb-card').length;
+          if (!left) renderFacebook([]); else fbStatus(left + (left === 1 ? ' item' : ' items') + ' to post');
+        }, function (e) {
+          posted.disabled = false;
+          posted.textContent = 'Mark posted';
+          toast(e.message);
+        });
+      };
+      card.appendChild(save);
+      card.appendChild(gallery);
+      card.appendChild(copy);
+      card.appendChild(posted);
+      list.appendChild(card);
+      queuePhoto(item.id, 1, function (url) {
+        photos[0] = url;
+        photo.textContent = url ? '' : 'No photo';
+        if (url) { var img = el('img'); img.src = url; img.alt = item.title || 'Photo'; photo.appendChild(img); }
+      });
+    });
+  }
+
+  var fbLink = $('fbLink');
+  if (fbLink) fbLink.addEventListener('click', function (event) { event.preventDefault(); showFacebook(); });
+  $('tlFbToCapture').onclick = function (event) { event.preventDefault(); hideFacebook(); };
+  $('tlFbRefresh').onclick = loadFacebook;
+
+  // ---------- My Facebook description (2.5.2-jb2) ----------
+  // One text, written once, kept in the sheet's Settings tab (door: get/saveFacebookDescription).
+  function openFbDesc() {
+    var box = $('tlFbDescText');
+    $('tlFbDesc').hidden = false;
+    $('tlFbDescNote').textContent = 'Loading…';
+    box.disabled = true;
+    $('tlFbDescSave').disabled = true;
+    window.tlApp.post('getFacebookDescription', {}).then(function (r) {
+      box.value = (r && r.text) || '';
+      box.disabled = false;
+      $('tlFbDescSave').disabled = false;
+      $('tlFbDescNote').textContent = box.value ? '' : 'Nothing written yet.';
+    }, function (e) {
+      box.disabled = false;
+      $('tlFbDescNote').textContent = e.message;
+    });
+  }
+  function saveFbDesc() {
+    var text = $('tlFbDescText').value;
+    $('tlFbDescSave').disabled = true;
+    $('tlFbDescNote').textContent = 'Saving…';
+    window.tlApp.post('saveFacebookDescription', { text: text }).then(function () {
+      $('tlFbDescSave').disabled = false;
+      $('tlFbDescNote').textContent = 'Saved ✓';
+    }, function (e) {
+      $('tlFbDescSave').disabled = false;
+      $('tlFbDescNote').textContent = e.message + ' Your text is still here; tap Save again.';
+    });
+  }
+  $('tlFbDescOpen').onclick = openFbDesc;
+  $('tlFbDescOpen2').onclick = openFbDesc;
+  $('tlFbDescSave').onclick = saveFbDesc;
+  $('tlFbDescClose').onclick = function () { $('tlFbDesc').hidden = true; };
   $('tlShutter').onclick = takeShot;
   $('tlDone').onclick = function () { closeCamera(true); };
   $('tlGear').onclick = function () { showSettings(''); };
@@ -276,7 +436,7 @@
   // otherwise the build line turns into an "Update ready" button, so no half-entered item is lost.
   function itemInProgress() {
     var label = $('quickLabel'), ob = $('outbox');
-    return !$('tlCam').hidden || !$('tlSettings').hidden || !$('tlPricingPanel').hidden ||
+    return !$('tlCam').hidden || !$('tlSettings').hidden || !$('tlFbPanel').hidden || !$('tlFbDesc').hidden ||
       (window.__tlPhotoCount ? window.__tlPhotoCount() > 0 : false) ||
       !!(label && label.value.trim()) ||
       !!(ob && /saving|waiting/i.test(ob.textContent || ''));

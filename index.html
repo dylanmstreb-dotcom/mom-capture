@@ -547,35 +547,69 @@
         to { opacity: 1; transform: translateY(0); }
       }
     }
+
+    /* 2.5.2-jb2 (JB copy): bigger text and buttons, for Mom. */
+    body { font-size: 18px; }
+    input[type="text"], textarea, select { min-height: 56px; font-size: 18px; }
+    textarea { min-height: 120px; }
+    .lede { font-size: 17px; }
+    .big-q { margin: 0 0 12px; font-size: 21px; }
+    .big-label { display: block; margin-bottom: 8px; color: var(--ink); font-size: 18px; font-weight: 800; }
+    legend.big-label { margin-bottom: 8px; }
+    label, legend { font-size: 16px; }
+    .optional { font-size: 13px; }
+    .small-hint { margin-top: 6px; color: var(--muted); font-size: 14px; }
+    .choice, .choice label { min-height: 60px; }
+    .choice label { font-size: 18px; font-weight: 700; }
+    .sell-grid .choice label { min-height: 64px; font-size: 20px; }
+    .condition-grid .choice:last-child { grid-column: auto; }
+    .condition-grid { grid-template-columns: 1fr 1fr !important; }
+    .box-input { font-size: 20px !important; letter-spacing: 0; text-transform: none; }
+    .photo-button { min-height: 72px; font-size: 18px; }
+    .photo-button small { font-size: 13px; }
+    .photo-count, .photo-tip { font-size: 15px; }
+    .save-button { min-height: 66px; font-size: 22px; }
+    .status { font-size: 16px; }
+    .outbox { font-size: 16px; }
+    .mode-link { min-height: 52px; font-size: 17px; }
+    .ebay-card { border: 2px solid var(--forest); }
+    .ebay-card[hidden], .session-card[hidden] { display: none; }
+    .extras-card summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px;
+      cursor: pointer; list-style: none; font-size: 18px; font-weight: 800; color: var(--forest); }
+    .extras-card summary::-webkit-details-marker { display: none; }
+    .extras-arrow { font-size: 26px; transition: transform .15s; }
+    .extras-card[open] .extras-arrow { transform: rotate(90deg); }
+    .extras-card[open] summary { margin-bottom: 8px; }
   </style>
 </head>
 <body>
   <main class="app">
     <nav class="mode-nav" aria-label="Tracker modes">
-      <a class="mode-link active" href="?mode=capture" aria-current="page">Fast capture</a>
-      <a class="mode-link" id="pricingLink" href="?mode=price">Pricing</a>
+      <a class="mode-link active" href="?mode=capture" aria-current="page">Capture</a>
+      <a class="mode-link" id="fbLink" href="#facebook">Facebook</a>
     </nav>
-    <div class="tl-bar"><span id="tlBuild"></span><button type="button" class="tl-gear" id="tlGear" aria-label="Connection settings">⚙</button></div>
+    <div class="tl-bar"><span id="tlBuild"></span><span class="tl-bar-buttons"><button type="button" class="tl-fbdesc" id="tlFbDescOpen">✎ My Facebook description</button><button type="button" class="tl-gear" id="tlGear" aria-label="Connection settings">⚙</button></span></div>
 
     <header>
-      <p class="eyebrow">Inventory intake</p>
-      <h1>Capture and measure.</h1>
-      <p class="lede">Listing photos, name, condition, size, weight and shipping box. The price is added later in the Pricing tab.</p>
+      <h1>Add an item</h1>
+      <p class="lede">Pick where to sell it, take photos, say what it is. Then tap Save.</p>
     </header>
 
 
     <form id="captureForm" novalidate>
-      <section class="card box-card">
-        <div class="field-label"><label for="sourceContainer">Location</label><span class="optional">Required · stays until you change it</span></div>
-        <input id="sourceContainer" class="box-input" type="text" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="e.g. Bin 3">
-        <div class="field-warning" id="boxWarning" role="status" aria-live="polite"></div>
+      <!-- 2.5.2-jb2 (JB copy): Mom's simpler page. Where to sell first; size and weight only for eBay. -->
+      <section class="card">
+        <h2 class="big-q">Where to sell it?</h2>
+        <div class="choice-grid sell-grid">
+          <div class="choice"><input type="radio" name="sellOn" id="sellEbay" value="eBay"><label for="sellEbay">eBay</label></div>
+          <div class="choice"><input type="radio" name="sellOn" id="sellFacebook" value="Facebook"><label for="sellFacebook">Facebook</label></div>
+          <div class="choice"><input type="radio" name="sellOn" id="sellDonate" value="Donate"><label for="sellDonate">Donate</label></div>
+          <div class="choice"><input type="radio" name="sellOn" id="sellNotSure" value="Not sure" checked><label for="sellNotSure">Not sure</label></div>
+        </div>
       </section>
 
       <section class="card">
-        <div class="section-heading">
-          <h2>1. Listing photos</h2>
-          <span class="section-hint">At least 1 · about 8 is ideal</span>
-        </div>
+        <h2 class="big-q">Photos</h2>
         <div class="photo-buttons">
           <button type="button" class="photo-button" id="tlBurst">Camera<small>Take them all, then Use</small></button>
           <input id="photo" type="file" accept="image/*" capture="environment" hidden>
@@ -583,103 +617,114 @@
             <input id="photoLibrary" type="file" accept="image/*" multiple></label>
         </div>
         <div class="thumbs" id="thumbs"></div>
-        <div class="photo-count" id="photoCount">The first photo is the main eBay photo.</div>
+        <div class="photo-count" id="photoCount">The first photo is the main photo.</div>
         <div class="photo-tip">Tap Camera, take every shot, then tap Use. Add from library is for photos already on the phone.
           If the page reloads, your photos and typing come back.</div>
       </section>
 
       <section class="card">
-        <div class="section-heading">
-          <h2>2. Describe and measure</h2>
-          <span class="section-hint">All required</span>
-        </div>
-
         <div class="field">
-          <div class="field-label"><label for="quickLabel">Name</label><span class="optional">Required · the eBay search words</span></div>
-          <input id="quickLabel" type="text" maxlength="180" autocomplete="off" placeholder="e.g. Pyrex Butterprint mixing bowl 403">
+          <label class="big-label" for="quickLabel">What is it?</label>
+          <input id="quickLabel" type="text" maxlength="180" autocomplete="off" placeholder="e.g. Pyrex mixing bowl">
         </div>
 
         <fieldset class="field">
-          <legend>Condition</legend>
+          <legend class="big-label">Condition</legend>
           <div class="choice-grid condition-grid">
-            <!-- 2.3.2: buttons describe the packaging; CONDITION_CHOICES maps each to the sheet value. -->
-            <div class="choice"><input type="radio" name="condition" id="condSealed" value="sealed"><label for="condSealed">Sealed – box good</label></div>
-            <div class="choice"><input type="radio" name="condition" id="condSealedDamaged" value="sealed-damaged"><label for="condSealedDamaged">Sealed – box damaged</label></div>
-            <div class="choice"><input type="radio" name="condition" id="condOpened" value="opened"><label for="condOpened">Opened – unused</label></div>
-            <div class="choice"><input type="radio" name="condition" id="condUsed" value="used"><label for="condUsed">Used – complete</label></div>
-            <div class="choice"><input type="radio" name="condition" id="condParts" value="parts"><label for="condParts">Used – incomplete / parts</label></div>
-            <div class="choice"><input type="radio" name="condition" id="condUnknown" value="unknown"><label for="condUnknown">Unknown</label></div>
+            <!-- 2.5.2-jb2: four plain choices; CONDITION_CHOICES maps each to the sheet value. -->
+            <div class="choice"><input type="radio" name="condition" id="condNew" value="new"><label for="condNew">New</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condLikeNew" value="like-new"><label for="condLikeNew">Like new</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condUsed" value="used"><label for="condUsed">Used</label></div>
+            <div class="choice"><input type="radio" name="condition" id="condParts" value="parts"><label for="condParts">Broken or for parts</label></div>
           </div>
         </fieldset>
 
         <div class="field">
-          <div class="field-label"><label for="notes">Condition notes</label><span class="optional" id="notesHint">Optional</span></div>
-          <textarea id="notes" maxlength="500" placeholder="Crushed corner, tape cut, missing parts…"></textarea>
+          <label class="big-label" for="sourceContainer">Where is it kept?</label>
+          <input id="sourceContainer" class="box-input" type="text" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="e.g. Bin 3">
+          <div class="field-warning" id="boxWarning" role="status" aria-live="polite"></div>
+          <div class="small-hint">Stays filled in for the next item.</div>
         </div>
+      </section>
 
+      <section class="card ebay-card" id="ebayCard" hidden>
+        <h2 class="big-q">For eBay: size and weight</h2>
         <fieldset class="field">
-          <legend>Measurements <span class="optional">Retail box, longest side first · inches, decimals OK</span></legend>
+          <legend>Size in inches <span class="optional">Longest side first · decimals OK</span></legend>
           <div class="dims-grid">
             <div>
-              <div class="field-label"><label for="lengthIn">L (in)</label></div>
+              <div class="field-label"><label for="lengthIn">Length</label></div>
               <input id="lengthIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="12">
             </div>
             <div>
-              <div class="field-label"><label for="widthIn">W (in)</label></div>
+              <div class="field-label"><label for="widthIn">Width</label></div>
               <input id="widthIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="8">
             </div>
             <div>
-              <div class="field-label"><label for="heightIn">H (in)</label></div>
+              <div class="field-label"><label for="heightIn">Height</label></div>
               <input id="heightIn" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="3.5">
             </div>
           </div>
         </fieldset>
 
         <fieldset class="field">
-          <legend>Item weight <span class="optional">Required · the item alone, before packing</span></legend>
+          <legend>Weight <span class="optional">The item alone</span></legend>
           <div class="weight-grid">
             <div>
-              <div class="field-label"><label for="weightLbPart">lb</label></div>
+              <div class="field-label"><label for="weightLbPart">Pounds</label></div>
               <input id="weightLbPart" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="2">
             </div>
             <div>
-              <div class="field-label"><label for="weightOzPart">oz</label></div>
+              <div class="field-label"><label for="weightOzPart">Ounces</label></div>
               <input id="weightOzPart" type="text" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="6">
             </div>
           </div>
         </fieldset>
 
         <div class="field">
-          <div class="field-label"><label for="shipBox">Shipping box or mailer</label><span class="optional" id="shipBoxHint">Picked from the size · change if needed</span></div>
-          <select id="shipBox"><option value="">Enter L, W and H first…</option></select>
+          <div class="field-label"><label for="shipBox">Shipping box</label><span class="optional" id="shipBoxHint">Picked from the size · change if needed</span></div>
+          <select id="shipBox"><option value="">Enter the size first…</option></select>
           <div class="ship-estimate" id="shipEstimate" aria-live="polite"></div>
         </div>
       </section>
 
-      <button class="save-button" id="saveButton" type="submit">Save capture</button>
+      <details class="card extras-card" id="extrasCard">
+        <summary><span>Optional: your price &amp; description</span><span class="extras-arrow">›</span></summary>
+        <div class="field">
+          <label class="big-label" for="askingPrice">Your price ($)</label>
+          <input id="askingPrice" type="text" inputmode="decimal" maxlength="9" autocomplete="off" placeholder="e.g. 20">
+        </div>
+        <div class="field">
+          <label class="big-label" for="herDescription">Your description</label>
+          <textarea id="herDescription" maxlength="2000" placeholder="Anything a buyer should know: size, flaws, history…"></textarea>
+        </div>
+      </details>
+
+      <button class="save-button" id="saveButton" type="submit">Save item</button>
       <div class="status" id="status" role="status" aria-live="polite">Ready for a photo.</div>
       <button class="outbox" id="outbox" type="button" hidden></button>
 
-      <details class="card session-card" id="sessionCard">
+      <!-- 2.5.2-jb2: sessions are not used in the JB app (kept hidden so nothing else changes). -->
+      <details class="card session-card" id="sessionCard" hidden>
         <summary class="section-heading">
           <h2>Session</h2>
           <span class="section-hint" id="sessionSummaryHint">Your name · start/end</span>
         </summary>
         <div class="field">
-          <div class="field-label"><label for="operator">Your name</label><span class="optional">Required · remembered on this phone</span></div>
-          <input id="operator" type="text" maxlength="80" autocomplete="name" placeholder="Dylan">
+          <div class="field-label"><label for="operator">Your name</label><span class="optional">Remembered on this phone</span></div>
+          <input id="operator" type="text" maxlength="80" autocomplete="name" placeholder="Name">
         </div>
         <div class="session-bar">
           <div class="session-copy">
             <div class="session-state"><span class="session-dot" id="sessionDot"></span><span id="sessionState">No active session</span></div>
-            <div id="sessionDetail">Start one when you begin working and end it when you stop: it records your hours.</div>
+            <div id="sessionDetail"></div>
           </div>
           <button class="session-button" id="sessionButton" type="button">Start session</button>
         </div>
       </details>
     </form>
 
-    <div class="build">Fast Capture V2 · Build 2026.12.07.2</div>
+    <div class="build">JB Capture · Build 2026.12.11.jb2</div>
   </main>
 
   <script src="shim.js"></script>
@@ -808,11 +853,38 @@
       function saveStickyFields() {
         safeSet('operator', trim(byId('operator').value));
         safeSet('sourceContainer', trim(byId('sourceContainer').value));
+        safeSet('sellOn', selectedValue('sellOn') || 'Not sure');
       }
 
       function loadStickyFields() {
+        var sellOn = safeGet('sellOn') || 'Not sure';
+        var radios = document.getElementsByName('sellOn');
+        var i;
         byId('operator').value = safeGet('operator');
         byId('sourceContainer').value = safeGet('sourceContainer');
+        for (i = 0; i < radios.length; i += 1) radios[i].checked = radios[i].value === sellOn;
+        if (!selectedValue('sellOn')) byId('sellNotSure').checked = true;
+        updateSellOn();
+      }
+
+      // 2.5.2-jb2: where to sell (sticky, default Not sure). Size, weight and box are only asked for eBay.
+      function sellOnValue() {
+        return selectedValue('sellOn') || 'Not sure';
+      }
+
+      function updateSellOn() {
+        byId('ebayCard').hidden = sellOnValue() !== 'eBay';
+      }
+
+      // Mirrors parseAskingPriceV2_ in Code.gs. null for blank, NaN for invalid.
+      function parsePrice(text) {
+        var cleaned = String(text || '').replace(/[$,\s]/g, '');
+        var number;
+        if (!cleaned) return null;
+        if (!/^\d+(\.\d+)?$|^\.\d+$/.test(cleaned)) return NaN;
+        number = Number(cleaned);
+        if (!isFinite(number) || number <= 0 || number > 100000) return NaN;
+        return Math.round((number + Number.EPSILON) * 100) / 100;
       }
 
       function activeSessionId() {
@@ -987,7 +1059,7 @@
         } else if (value) {
           byId('boxWarning').textContent = 'Box IDs look like MA-014. You can still save.';
         } else {
-          byId('boxWarning').textContent = 'Location is required (e.g. Bin 3).';
+          byId('boxWarning').textContent = ''; // JB: no red warning before she has even started; Save says it
         }
       }
 
@@ -1002,32 +1074,17 @@
         return Math.round((number + Number.EPSILON) * 100) / 100;
       }
 
-      // Each button -> the value saved in the sheet's Condition column. Both "box damaged" and
-      // "opened" save as New/other (decided 2026-12-05); their note is prefixed so they stay apart.
+      // Each button -> the value saved in the sheet's Condition column (2.5.2-jb2, JB copy).
+      // New saves as New/other, not New/sealed: nothing on the phone says the item is still sealed.
       var CONDITION_CHOICES = {
-        'sealed': { condition: 'New/sealed' },
-        'sealed-damaged': { condition: 'New/other', notePrefix: 'Sealed, box damaged: ' },
-        'opened': { condition: 'New/other', notePrefix: 'Opened, unused: ' },
-        'used': { condition: 'Used–complete' },
-        'parts': { condition: 'Damaged/parts' },
-        'unknown': { condition: 'Unknown' }
+        'new': { condition: 'New/other' },
+        'like-new': { condition: 'Used–excellent' },
+        'used': { condition: 'Used–good' },
+        'parts': { condition: 'Damaged/parts' }
       };
 
       function conditionChoice() {
         return CONDITION_CHOICES[selectedValue('condition')] || null;
-      }
-
-      // New/other needs a note saying what isn't sealed/new about it (mirrors saveCaptureV2).
-      function updateNotesHint() {
-        var hint = byId('notesHint');
-        var choice = conditionChoice();
-        if (choice && choice.condition === 'New/other') {
-          hint.textContent = 'Required for this condition';
-          hint.className = 'optional notes-required';
-        } else {
-          hint.textContent = 'Optional';
-          hint.className = 'optional';
-        }
       }
 
       function clearItemFields() {
@@ -1036,7 +1093,8 @@
         byId('photoLibrary').value = '';
         renderThumbs();
         byId('quickLabel').value = '';
-        byId('notes').value = '';
+        byId('askingPrice').value = '';
+        byId('herDescription').value = '';
         clearChoices('condition');
         byId('lengthIn').value = '';
         byId('widthIn').value = '';
@@ -1045,7 +1103,6 @@
         byId('weightOzPart').value = '';
         boxChosenByHand = false;
         updateShipping();
-        updateNotesHint();
         saveDraftNow(); // an empty form removes the kept draft
       }
 
@@ -1079,8 +1136,8 @@
           }(i));
         }
         byId('photoCount').textContent = photos.length
-          ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + (photos.length >= MAX_PHOTOS ? ' (the most allowed)' : '') + ' · the first is the main eBay photo'
-          : 'The first photo is the main eBay photo.';
+          ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + (photos.length >= MAX_PHOTOS ? ' (the most allowed)' : '') + ' · the first is the main photo'
+          : 'The first photo is the main photo.';
       }
 
       // ---- 2.4.0: weight, box and shipping estimate --------------------------------------------
@@ -1489,24 +1546,28 @@
 
       function buildPayload() {
         var choice = conditionChoice();
-        var rawNotes = trim(byId('notes').value);
-        var weight = itemWeightLb();
+        var sellOn = sellOnValue();
+        var forEbay = sellOn === 'eBay';
+        var weight = forEbay ? itemWeightLb() : null;
         return {
           submissionId: getSubmissionId(),
           operator: trim(byId('operator').value),
           sourceArea: '',
           sourceContainer: trim(byId('sourceContainer').value),
           sessionId: activeSessionId(),
+          sellOn: sellOn,
           condition: choice ? choice.condition : '',
-          rawNotes: rawNotes,
-          lengthIn: trim(byId('lengthIn').value),
-          widthIn: trim(byId('widthIn').value),
-          heightIn: trim(byId('heightIn').value),
+          // Size, weight and box go only with eBay items (hidden for the rest, so never half-typed).
+          lengthIn: forEbay ? trim(byId('lengthIn').value) : '',
+          widthIn: forEbay ? trim(byId('widthIn').value) : '',
+          heightIn: forEbay ? trim(byId('heightIn').value) : '',
           weightLb: weight === null || isNaN(weight) ? '' : String(weight),
           weightProblem: weight !== null && isNaN(weight),
-          shipBox: byId('shipBox').value,
+          shipBox: forEbay ? byId('shipBox').value : '',
           quickLabel: trim(byId('quickLabel').value),
-          notes: choice && choice.notePrefix && rawNotes ? choice.notePrefix + rawNotes : rawNotes,
+          askingPrice: trim(byId('askingPrice').value),
+          herDescription: trim(byId('herDescription').value),
+          notes: '',
           photoData: photos[0] || '',
           photos: photos.slice(),
           photoCount: photos.length,
@@ -1519,7 +1580,7 @@
       function validatePayload(payload) {
         var problem = findProblem(payload);
         if (problem && problem.field) {
-          if (problem.field === 'operator') byId('sessionCard').open = true;
+          if (problem.field === 'askingPrice') byId('extrasCard').open = true;
           try { byId(problem.field).focus(); } catch (ignored) { /* Not focusable. */ }
         }
         return problem ? problem.message : '';
@@ -1530,12 +1591,12 @@
         var i;
         var parsed;
         if (imagePreparing) return { message: 'The photo is still preparing. Try again in a moment.' };
-        if (!payload.operator) return { field: 'operator', message: 'Add your name (in Session, below Save).' };
-        if (!payload.sourceContainer) return { field: 'sourceContainer', message: 'Add where the item is kept (e.g. Bin 3).' };
         if (!payload.photoData) return { message: 'Take a photo before saving.' };
         if (!payload.quickLabel) return { field: 'quickLabel', message: 'Add the item name.' };
         if (!payload.condition) return { message: 'Choose the item condition.' };
-        if (payload.condition === 'New/other' && !payload.rawNotes) return { field: 'notes', message: 'Add condition notes for New/other: what isn\'t sealed or new about it?' };
+        if (!payload.sourceContainer) return { field: 'sourceContainer', message: 'Add where the item is kept (e.g. Bin 3).' };
+        if (payload.askingPrice && isNaN(parsePrice(payload.askingPrice))) return { field: 'askingPrice', message: 'The price should be a number, like 20 or 19.99.' };
+        if (payload.sellOn !== 'eBay') return null;
         for (i = 0; i < dims.length; i += 1) {
           parsed = parseMeasurement(payload[dims[i][0]]);
           if (parsed === null) return { field: dims[i][0], message: 'Add the ' + dims[i][1].toLowerCase() + ' in inches.' };
@@ -1573,7 +1634,7 @@
       var draftDb = null;
       var draftTimer = null;
       var draftRestoring = false;
-      var DRAFT_TEXT_FIELDS = ['quickLabel', 'notes', 'lengthIn', 'widthIn', 'heightIn', 'weightLbPart', 'weightOzPart'];
+      var DRAFT_TEXT_FIELDS = ['quickLabel', 'askingPrice', 'herDescription', 'lengthIn', 'widthIn', 'heightIn', 'weightLbPart', 'weightOzPart'];
 
       function openDraft(done) {
         var request;
@@ -1637,9 +1698,9 @@
           photos = (draft.photos || []).slice(0, MAX_PHOTOS);
           boxChosenByHand = !!f.boxChosenByHand;
           if (boxChosenByHand) byId('shipBox').value = f.shipBox || '';
+          if (trim(f.askingPrice) || trim(f.herDescription)) byId('extrasCard').open = true;
           renderThumbs();
           updateShipping();
-          updateNotesHint();
           draftRestoring = false;
           setStatus('Your unsaved item was kept' + (photos.length ? ' (' + photos.length + (photos.length === 1 ? ' photo' : ' photos') + ')' : '') +
             '. Carry on where you left off.', 'ok');
@@ -1721,7 +1782,7 @@
 
       function setNavigation(appUrl) {
         var base = trim(appUrl).replace(/[?#].*$/, '');
-        if (!base) return;
+        if (!base || !byId('pricingLink')) return; // the JB phone app has a Facebook tab instead
         byId('pricingLink').href = base + '?mode=price';
       }
 
@@ -1752,9 +1813,9 @@
       };
       byId('sourceContainer').onblur = function() { checkBoxId(true); };
       (function() {
-        var conditions = document.getElementsByName('condition');
+        var where = document.getElementsByName('sellOn');
         var i;
-        for (i = 0; i < conditions.length; i += 1) conditions[i].onchange = updateNotesHint;
+        for (i = 0; i < where.length; i += 1) where[i].onchange = function() { saveStickyFields(); updateSellOn(); };
       }());
       byId('captureForm').addEventListener('input', saveDraftSoon);
       byId('captureForm').addEventListener('change', saveDraftSoon);
@@ -1830,9 +1891,37 @@
       </div>
     </div>
   </div>
-  <div class="tl-pricing" id="tlPricingPanel" hidden><iframe id="tlPricingFrame" title="Pricing"></iframe></div>
+  <!-- 2.5.2-jb2: the Facebook tab (items Dylan's weekly session wrote Facebook text for) -->
+  <div class="tl-fb" id="tlFbPanel" hidden>
+    <div class="tl-fb-inner">
+      <nav class="mode-nav" aria-label="Tabs">
+        <a class="mode-link" href="#" id="tlFbToCapture">Capture</a>
+        <a class="mode-link active" href="#" aria-current="page">Facebook</a>
+      </nav>
+      <h1 class="tl-fb-title">Ready to post</h1>
+      <p class="tl-fb-lede">For each item: save the photos, copy the text, post it on Facebook Marketplace, then tap Mark posted.</p>
+      <div class="tl-row tl-row-top">
+        <button type="button" class="tl-secondary" id="tlFbRefresh">Refresh</button>
+        <button type="button" class="tl-secondary" id="tlFbDescOpen2">My Facebook description</button>
+      </div>
+      <div class="tl-fb-status" id="tlFbStatus" role="status" aria-live="polite"></div>
+      <div id="tlFbList"></div>
+    </div>
+  </div>
+  <div class="tl-sheet" id="tlFbDesc" hidden>
+    <div class="tl-panel" role="dialog" aria-labelledby="tlFbDescTitle">
+      <h2 id="tlFbDescTitle">My Facebook description</h2>
+      <p>Write it once: what every Facebook post should say (pickup area, cash or Venmo, no holds…). It is used for each item's Facebook text. Never put your street address here.</p>
+      <textarea id="tlFbDescText" maxlength="5000" placeholder="e.g. Pickup in the Worcester area. Cash or Venmo. Please message me with any questions."></textarea>
+      <div class="tl-note" id="tlFbDescNote" role="status" aria-live="polite"></div>
+      <div class="tl-row">
+        <button type="button" class="tl-secondary" id="tlFbDescClose">Close</button>
+        <button type="button" class="tl-primary" id="tlFbDescSave">Save</button>
+      </div>
+    </div>
+  </div>
   <div class="tl-toast" id="tlToast" role="status" aria-live="polite" hidden></div>
-  <script>window.TL_APP_BUILD = "2026.12.11-b3ebfc3";</script>
+  <script>window.TL_APP_BUILD = "2026.12.11-4fadd2f";</script>
   <script src="app.js"></script>
 </body>
 </html>
